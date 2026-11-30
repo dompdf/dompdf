@@ -113,6 +113,21 @@ CSS
         $this->assertSame($dataUri, $styles["div"][0]->background_image);
     }
 
+    public function testFontFaceWithoutFamilyIsIgnored(): void
+    {
+        $fontPath = realpath(__DIR__ . "/../../lib/fonts/DejaVuSans.ttf");
+        $css = "@font-face { src: url(\"$fontPath\"); }";
+
+        $dompdf = new Dompdf();
+        $fontMetrics = $dompdf->getFontMetrics();
+        $families = $fontMetrics->getFontFamilies();
+
+        $sheet = new Stylesheet($dompdf);
+        $sheet->load_css($css);
+
+        $this->assertSame($families, $fontMetrics->getFontFamilies());
+    }
+
     public function testResolveUrlWithDisallowedProtocolDoesNotWarn(): void
     {
         $dompdf = new Dompdf(["allowedProtocols" => ["data://" => ["rules" => []]]]);
