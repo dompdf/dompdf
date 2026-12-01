@@ -50,6 +50,7 @@ class FloatTest extends TestCase
     }
 
     /** @dataProvider clearProvider */
+    #[\PHPUnit\Framework\Attributes\DataProvider('clearProvider')]
     public function testFloatClearance(string $body, array $expected): void
     {
         $position = null;
