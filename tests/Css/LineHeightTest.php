@@ -95,6 +95,10 @@ class LineHeightTest extends TestCase
             "GD" => ["DejaVu Sans", "DejaVu Serif"]
         ];
 
+        if (extension_loaded("pdflib")) {
+            $fonts["PDFLib"] = ["Helvetica", "Times", "DejaVu Sans", "DejaVu Serif"];
+        }
+
         $data = [];
         foreach ($fonts as $backend => $names) {
             foreach ($names as $font) {
@@ -109,7 +113,13 @@ class LineHeightTest extends TestCase
 
     public static function backendProvider(): array
     {
-        return ["CPDF" => ["CPDF"], "GD" => ["GD"]];
+        $backends = [ "CPDF" => ["CPDF"], "GD" => ["GD"] ];
+
+        if (extension_loaded("pdflib")) {
+            $backends["PDFLib"] = ["PDFLib"];
+        }
+
+        return $backends;
     }
 
     /**
