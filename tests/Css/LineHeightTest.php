@@ -34,7 +34,7 @@ class LineHeightTest extends TestCase
                 foreach ($frame->get_line_boxes() as $line) {
                     foreach ($line->get_frames() as $child) {
                         if ($child instanceof Text) {
-                            $lines[spl_object_id($line)] = $line;
+                            $lines[spl_object_hash($line)] = $line;
                             break;
                         }
                     }
