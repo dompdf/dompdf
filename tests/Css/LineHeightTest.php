@@ -88,7 +88,7 @@ class LineHeightTest extends TestCase
     /**
      * Fonts available to every backend: the GD backend needs TrueType fonts.
      */
-    public function lineHeightProvider(): array
+    public static function lineHeightProvider(): array
     {
         $fonts = [
             "CPDF" => ["Helvetica", "Times", "DejaVu Sans", "DejaVu Serif"],
@@ -107,7 +107,7 @@ class LineHeightTest extends TestCase
         return $data;
     }
 
-    public function backendProvider(): array
+    public static function backendProvider(): array
     {
         return ["CPDF" => ["CPDF"], "GD" => ["GD"]];
     }
