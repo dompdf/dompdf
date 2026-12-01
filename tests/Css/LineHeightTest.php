@@ -18,11 +18,6 @@ class LineHeightTest extends TestCase
      */
     private function textLines(string $html, string $mode, ?Dompdf &$dompdf = null, string $backend = "CPDF"): array
     {
-        // The GD adapter measures fonts with FreeType, which GD may be built without
-        if ($backend === "GD" && !function_exists("imagettfbbox")) {
-            $this->markTestSkipped("The GD extension with FreeType support is not available.");
-        }
-
         $options = new Options();
         $options->setLineHeightMode($mode);
         $options->setPdfBackend($backend);
@@ -79,6 +74,14 @@ class LineHeightTest extends TestCase
         $this->assertSame("legacy", (new Options())->getLineHeightMode());
     }
 
+    /**
+     * The GD adapter measures fonts with FreeType, which GD may be built without.
+     */
+    private static function gdSupportsFreeType(): bool
+    {
+        return extension_loaded("gd") && function_exists("imagettfbbox");
+    }
+
     public function testInvalidModeIsRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -91,9 +94,12 @@ class LineHeightTest extends TestCase
     public static function lineHeightProvider(): array
     {
         $fonts = [
-            "CPDF" => ["Helvetica", "Times", "DejaVu Sans", "DejaVu Serif"],
-            "GD" => ["DejaVu Sans", "DejaVu Serif"]
+            "CPDF" => ["Helvetica", "Times", "DejaVu Sans", "DejaVu Serif"]
         ];
+        
+        if (self::gdSupportsFreeType()) {
+            $fonts["GD"] = ["DejaVu Sans", "DejaVu Serif"];
+        }
 
         if (extension_loaded("pdflib")) {
             $fonts["PDFLib"] = ["Helvetica", "Times", "DejaVu Sans", "DejaVu Serif"];
@@ -113,7 +119,11 @@ class LineHeightTest extends TestCase
 
     public static function backendProvider(): array
     {
-        $backends = [ "CPDF" => ["CPDF"], "GD" => ["GD"] ];
+        $backends = ["CPDF" => ["CPDF"]];
+
+        if (self::gdSupportsFreeType()) {
+            $backends["GD"] = ["GD"];
+        }
 
         if (extension_loaded("pdflib")) {
             $backends["PDFLib"] = ["PDFLib"];
