@@ -4733,60 +4733,113 @@ EOT;
         }
 
         // Find the gradient positions of the area corners, by mapping them to
-        // gradient space and projecting them onto the gradient line, or
-        // finding the circle that passes through them
+        // gradient space
         $ts = [];
         foreach ([[$bbox[0], $bbox[1]], [$bbox[2], $bbox[1]], [$bbox[0], $bbox[3]], [$bbox[2], $bbox[3]]] as [$x, $y]) {
             $px = ($d * ($x - $e) - $c * ($y - $f)) / $det;
             $py = ($a * ($y - $f) - $b * ($x - $e)) / $det;
-
-            if ($type === 2) {
-                [$x0, $y0, $x1, $y1] = $coords;
-                $dx = $x1 - $x0;
-                $dy = $y1 - $y0;
-                $ts[] = (($px - $x0) * $dx + ($py - $y0) * $dy) / (($dx * $dx + $dy * $dy) ?: 1);
-            } else {
-                [$x0, $y0, $r0, $x1, $y1, $r1] = $coords;
-                $dx = $x1 - $x0;
-                $dy = $y1 - $y0;
-                $dr = $r1 - $r0;
-                $qx = $px - $x0;
-                $qy = $py - $y0;
-                $qa = $dx * $dx + $dy * $dy - $dr * $dr;
-                $qb = -2 * ($qx * $dx + $qy * $dy + $r0 * $dr);
-                $qc = $qx * $qx + $qy * $qy - $r0 * $r0;
-                $root = sqrt(max(0, $qb * $qb - 4 * $qa * $qc));
-                $ts[] = abs($qa) < 1e-9
-                    ? -$qc / ($qb ?: 1)
-                    : max((-$qb + $root) / (2 * $qa), (-$qb - $root) / (2 * $qa));
-            }
+            $ts[] = self::gradientPosition($type, $coords, $px, $py);
         }
 
         // Radial gradients start where the radius is 0
-        $first = $type === 2 ? min($ts) : ($coords[5] > $coords[2] ? -$coords[2] / ($coords[5] - $coords[2]) : 0);
+        $first = min($ts);
+        if ($type === 3) {
+            $first = $coords[5] > $coords[2] ? -$coords[2] / ($coords[5] - $coords[2]) : 0;
+        }
         $from = (int) floor($first);
         $to = (int) max($from + 1, ceil(max($ts)));
-        $count = $to - $from;
 
         // Too many repetitions to render are filled with the average color
-        if ($count > self::MAX_GRADIENT_REPETITIONS) {
-            $color = [0, 0, 0];
-            $alpha = 0;
-            for ($i = 1; $i < count($stops); $i++) {
-                [$o0, $c0, $a0] = $stops[$i - 1];
-                [$o1, $c1, $a1] = $stops[$i];
-                $alpha += ($o1 - $o0) * ($a0 + $a1) / 2;
-                foreach ($color as $k => $v) {
-                    $color[$k] += ($o1 - $o0) * ($c0[$k] * $a0 + $c1[$k] * $a1) / 2;
-                }
-            }
-            $span = $stops[count($stops) - 1][0] - $stops[0][0];
-            $average = $alpha > 0 ? array_map(function ($v) use ($alpha) {
-                return $v / $alpha;
-            }, $color) : $stops[0][1];
-            return [$coords, [[0, $average, $span > 0 ? $alpha / $span : $stops[0][2]]]];
+        if ($to - $from > self::MAX_GRADIENT_REPETITIONS) {
+            return [$coords, [self::averageStop($stops)]];
         }
 
+        $half = count($coords) / 2;
+        $start = array_slice($coords, 0, $half);
+        $end = array_slice($coords, $half);
+        $coords = array_merge(self::lerp($start, $end, $from), self::lerp($start, $end, $to));
+
+        return [$coords, self::repeatStops($stops, $from, $to, $reflect)];
+    }
+
+    /**
+     * Get the position of a point along a gradient, by projecting it onto
+     * the gradient line, or finding the circle that passes through it
+     *
+     * @param int     $type
+     * @param float[] $coords
+     * @param float   $px The point in gradient space
+     * @param float   $py
+     * @return float The position, where 0 is the start and 1 the end of the gradient
+     */
+    private static function gradientPosition(int $type, array $coords, float $px, float $py): float
+    {
+        if ($type === 2) {
+            [$x0, $y0, $x1, $y1] = $coords;
+            $dx = $x1 - $x0;
+            $dy = $y1 - $y0;
+            return (($px - $x0) * $dx + ($py - $y0) * $dy) / (($dx * $dx + $dy * $dy) ?: 1);
+        }
+
+        [$x0, $y0, $r0, $x1, $y1, $r1] = $coords;
+        $dx = $x1 - $x0;
+        $dy = $y1 - $y0;
+        $dr = $r1 - $r0;
+        $qx = $px - $x0;
+        $qy = $py - $y0;
+        $qa = $dx * $dx + $dy * $dy - $dr * $dr;
+        $qb = -2 * ($qx * $dx + $qy * $dy + $r0 * $dr);
+        $qc = $qx * $qx + $qy * $qy - $r0 * $r0;
+        if (abs($qa) < 1e-9) {
+            return -$qc / ($qb ?: 1);
+        }
+
+        $root = sqrt(max(0, $qb * $qb - 4 * $qa * $qc));
+        return max((-$qb + $root) / (2 * $qa), (-$qb - $root) / (2 * $qa));
+    }
+
+    /**
+     * Get the average color and alpha of gradient stops, weighted by the
+     * distance between them
+     *
+     * @param array $stops
+     * @return array The average as stop at offset 0
+     */
+    private static function averageStop(array $stops): array
+    {
+        $color = [0, 0, 0];
+        $alpha = 0;
+        for ($i = 1; $i < count($stops); $i++) {
+            [$o0, $c0, $a0] = $stops[$i - 1];
+            [$o1, $c1, $a1] = $stops[$i];
+            $alpha += ($o1 - $o0) * ($a0 + $a1) / 2;
+            foreach ($color as $k => $v) {
+                $color[$k] += ($o1 - $o0) * ($c0[$k] * $a0 + $c1[$k] * $a1) / 2;
+            }
+        }
+
+        $span = $stops[count($stops) - 1][0] - $stops[0][0];
+        $average = $stops[0][1];
+        if ($alpha > 0) {
+            $average = array_map(function ($v) use ($alpha) {
+                return $v / $alpha;
+            }, $color);
+        }
+
+        return [0, $average, $span > 0 ? $alpha / $span : $stops[0][2]];
+    }
+
+    /**
+     * Repeat gradient stops for a range of repetitions
+     *
+     * @param array $stops
+     * @param int   $from    The first repetition
+     * @param int   $to      The repetition to stop before
+     * @param bool  $reflect Whether every other repetition is mirrored
+     * @return array The stops, with offsets relative to the whole range
+     */
+    private static function repeatStops(array $stops, int $from, int $to, bool $reflect): array
+    {
         // Pad the stops to cover a whole period
         if ($stops[0][0] > 0) {
             array_unshift($stops, [0, $stops[0][1], $stops[0][2]]);
@@ -4795,21 +4848,20 @@ EOT;
             $stops[] = [1, $stops[count($stops) - 1][1], $stops[count($stops) - 1][2]];
         }
 
+        $count = $to - $from;
+        $mirrored = array_map(function ($stop) {
+            return [1 - $stop[0], $stop[1], $stop[2]];
+        }, array_reverse($stops));
+
         $repeated = [];
         for ($k = $from; $k < $to; $k++) {
             $mirror = $reflect && $k % 2 !== 0;
-            foreach ($mirror ? array_reverse($stops) : $stops as [$offset, $color, $alpha]) {
-                $offset = $mirror ? 1 - $offset : $offset;
+            foreach ($mirror ? $mirrored : $stops as [$offset, $color, $alpha]) {
                 $repeated[] = [($k - $from + $offset) / $count, $color, $alpha];
             }
         }
 
-        $half = count($coords) / 2;
-        $start = array_slice($coords, 0, $half);
-        $end = array_slice($coords, $half);
-        $coords = array_merge(self::lerp($start, $end, $from), self::lerp($start, $end, $to));
-
-        return [$coords, $repeated];
+        return $repeated;
     }
 
     /**
