@@ -771,6 +771,55 @@ abstract class AbstractFrameDecorator extends Frame
     }
 
     /**
+     * Splits the frame after its last child: the frame keeps all of its
+     * content, and a new empty frame that carries the bottom decoration (margin,
+     * padding and border) is inserted after it, at the start of the next page.
+     *
+     * @param bool $page_break
+     *
+     * @throws Exception
+     */
+    public function split_after_content(bool $page_break = false): void
+    {
+        $node = $this->_frame->get_node();
+        $split = $this->copy($node->cloneNode());
+
+        $style = $this->_frame->get_style();
+        $split_style = $split->get_style();
+
+        // Truncate the box decoration at the split, except for the body
+        if ($node->nodeName !== "body") {
+            // Clear bottom decoration of original frame
+            $style->margin_bottom = 0.0;
+            $style->padding_bottom = 0.0;
+            $style->border_bottom_width = 0.0;
+            $style->border_bottom_left_radius = 0.0;
+            $style->border_bottom_right_radius = 0.0;
+
+            // Clear top decoration of split frame
+            $split_style->margin_top = 0.0;
+            $split_style->padding_top = 0.0;
+            $split_style->border_top_width = 0.0;
+            $split_style->border_top_left_radius = 0.0;
+            $split_style->border_top_right_radius = 0.0;
+            $split_style->page_break_before = "auto";
+        }
+
+        $split_style->text_indent = 0.0;
+        $split_style->counter_reset = "none";
+        $split_style->counter_increment = "none";
+
+        $this->is_split = true;
+        $split->is_split_off = true;
+        $split->_already_pushed = true;
+
+        $this->get_parent()->insert_child_after($split, $this);
+        $this->get_parent()->split($split, $page_break, false);
+
+        $split->_counters = $this->_counters;
+    }
+
+    /**
      * @param array $counters
      */
     public function reset_counters(array $counters): void
