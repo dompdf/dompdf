@@ -1249,9 +1249,13 @@ class Cpdf
                 $data = file_get_contents($fbfile);
             } else {
                 $adobeFontName = $this->getFontSubsettingTag($font) . '+' . $adobeFontName;
-                $this->stringSubsets[$fontFileName][] = 32; // Force space if not in yet
 
-                $subset = $this->stringSubsets[$fontFileName];
+                // Force space if not in yet, but only if the font provides it
+                if (isset($font['C'][32])) {
+                    $this->stringSubsets[$fontFileName][] = 32;
+                }
+
+                $subset = $this->stringSubsets[$fontFileName] ?? [];
                 sort($subset);
 
                 // Load font
@@ -3103,7 +3107,7 @@ EOT;
                     $file_content = $this->ARC4($file_content);
                     $file_content_size = mb_strlen($file_content, '8bit');
                     $checksum = $this->filterText($this->ARC4($checksum), false, false);
-                    $creation = $this->filterText($this->ARC4($creation), false, false);
+                    $created = $this->filterText($this->ARC4($created), false, false);
                     $modified = $this->filterText($this->ARC4($modified), false, false);
                 }
 
@@ -4740,12 +4744,21 @@ EOT;
     {
         // Reset color and transparency caches, as any changes to the graphics
         // state since saving will be discarded
+        $this->resetGraphicsStateCache();
+        $this->addContent("\nQ");
+    }
+
+    /**
+     * reset the cached color, line style, and transparency values, so that
+     * they are written to the content stream again on next use
+     */
+    protected function resetGraphicsStateCache(): void
+    {
         $this->currentColor = null;
         $this->currentStrokeColor = null;
         $this->currentLineStyle = '';
         $this->currentLineTransparency = null;
         $this->currentFillTransparency = null;
-        $this->addContent("\nQ");
     }
 
     /**
@@ -5450,12 +5463,18 @@ EOT;
         }
 
         if (strlen($text) > 0) {
-            $part = $text;
-            $place_text = $this->filterText($part, false);
             // modify unicode text so that extra word spacing is manually implemented (bug #)
             if ($this->fonts[$this->currentFont]['isUnicode'] && $wordSpaceAdjust != 0) {
+                // split the words before encoding them, as the encoded space
+                // can also match the bytes of two adjacent characters
                 $space_scale = 1000 / $size;
-                $place_text = str_replace("\x00\x20", "\x00\x20)\x00\x20" . (-round($space_scale * $wordSpaceAdjust)) . "\x00\x20(", $place_text);
+                $adjust = $this->filterText(" ", false) . ") " . (-round($space_scale * $wordSpaceAdjust)) . " (";
+                $words = array_map(function ($word) {
+                    return $this->filterText($word, false);
+                }, explode(" ", $text));
+                $place_text = implode($adjust, $words);
+            } else {
+                $place_text = $this->filterText($text, false);
             }
             $this->addContent(" /F$this->currentFontNum " . sprintf('%.1F Tf ', $size));
             $this->addContent(" [($place_text)] TJ");
@@ -5546,8 +5565,10 @@ EOT;
                 } elseif (isset($current_font['C'][0xFFFD])) {
                     // fffd => replacement character
                     $char_width = $current_font['C'][0xFFFD];
-                } else {
+                } elseif (isset($current_font['C'][0x0020])) {
                     $char_width = $current_font['C'][0x0020];
+                } else {
+                    $char_width = $current_font['MissingWidth'] ?? 500;
                 }
 
                 // add the character width
@@ -5694,6 +5715,10 @@ EOT;
         $this->nStack++;
         $this->stack[$this->nStack] = ['c' => $this->currentContents, 'p' => $this->currentPage];
         $this->currentContents = $id;
+
+        // The cached graphics state reflects the previously active content
+        // stream, not the end of the reopened one
+        $this->resetGraphicsStateCache();
 
         // also if this object is the primary contents for a page, then set the current page to its parent
         if (isset($this->objects[$id]['onPage'])) {

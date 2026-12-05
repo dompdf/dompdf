@@ -143,4 +143,37 @@ CSS
         $this->assertSame("#000", $styles["p"]->get_specified("background_color"));
         $this->assertSame($dataUri, $styles["p"]->background_image);
     }
+  
+    public function testFontFaceWithoutFamilyIsIgnored(): void
+    {
+        $fontPath = realpath(__DIR__ . "/../../lib/fonts/DejaVuSans.ttf");
+        $css = "@font-face { src: url(\"$fontPath\"); }";
+
+        $dompdf = new Dompdf();
+        $fontMetrics = $dompdf->getFontMetrics();
+        $families = $fontMetrics->getFontFamilies();
+
+        $sheet = new Stylesheet($dompdf);
+        $sheet->load_css($css);
+
+        $this->assertSame($families, $fontMetrics->getFontFamilies());
+    }
+
+    public function testResolveUrlWithDisallowedProtocolDoesNotWarn(): void
+    {
+        $dompdf = new Dompdf(["allowedProtocols" => ["data://" => ["rules" => []]]]);
+        $sheet = new Stylesheet($dompdf);
+
+        set_error_handler(function (int $errno, string $errstr): bool {
+            throw new \ErrorException($errstr, 0, $errno);
+        }, E_WARNING);
+
+        try {
+            $resolved = $sheet->resolve_url("url('file:///tmp/x.png')");
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame("none", $resolved);
+    }
 }
