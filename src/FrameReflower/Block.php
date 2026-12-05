@@ -693,15 +693,11 @@ class Block extends AbstractFrameReflower
         $root = $this->_frame->get_root();
 
         // Handle "clear"
-        if ($child_style->clear !== "none") {
+        if ($child_style->clear !== "none" && $child_style->float === "none") {
             //TODO: this is a WIP for handling clear/float frames that are in between inline frames
             if ($child->get_prev_sibling() !== null) {
                 $this->_frame->add_line();
             }
-            if ($child_style->float !== "none" && $child->get_next_sibling()) {
-                $this->_frame->set_current_line_number($this->_frame->get_current_line_number() - 1);
-            }
-
             $lowest_y = $root->get_lowest_float_offset($child);
 
             // If a float is still applying, we handle it
@@ -730,8 +726,6 @@ class Block extends AbstractFrameReflower
 
         // Handle "float"
         if ($child_style->float !== "none") {
-            $root->add_floating_frame($child);
-
             // Remove next frame's beginning whitespace
             $next = $child->get_next_sibling();
             if ($next && $next instanceof TextFrameDecorator) {
@@ -745,7 +739,8 @@ class Block extends AbstractFrameReflower
             $float_y = $old_y;
             $float_w = $child->get_margin_width();
 
-            if ($child_style->clear === "none") {
+            $position = $this->positionClearedFloat($child, $cb_x, $cb_w, $old_y);
+            if ($position === null) {
                 switch ($child_style->float) {
                     case "left":
                         $float_x += $line_box->left;
@@ -755,24 +750,104 @@ class Block extends AbstractFrameReflower
                         break;
                 }
             } else {
-                if ($child_style->float === "right") {
-                    $float_x += ($cb_w - $float_w);
-                }
+                [$float_x, $float_y] = $position;
             }
 
             if ($cb_w < $float_x + $float_w - $old_x) {
                 // TODO handle when floating elements don't fit
             }
 
-            $line_box->get_float_offsets();
-
-            if ($child->_float_next_line) {
-                $float_y += $line_box->h;
+            $root->add_floating_frame($child);
+            if ($position === null) {
+                $line_box->get_float_offsets();
+                if ($child->_float_next_line) {
+                    $float_y += $line_box->h;
+                }
             }
 
             $child->set_position($float_x, $float_y);
             $child->move($float_x - $old_x, $float_y - $old_y, true);
+
+            if ($position !== null && !Helpers::lengthGreater($float_y, $line_box->y)) {
+                $line_box->get_float_offsets();
+            }
         }
+    }
+
+    private function positionClearedFloat(AbstractFrameDecorator $child, float $x, float $width, float $y): ?array
+    {
+        $style = $child->get_style();
+        $previousFloats = $child->get_root()->get_floating_frames();
+        if ($style->clear === "none") {
+            foreach ($previousFloats as $float) {
+                if ($float->get_style()->clear !== "none") {
+                    break;
+                }
+            }
+            if (!isset($float) || $float->get_style()->clear === "none") {
+                return null;
+            }
+        }
+
+        $context = $this->floatContext($child);
+        $floats = [];
+        $hasClearance = $style->clear !== "none";
+
+        foreach ($previousFloats as $float) {
+            if ($this->floatContext($float) !== $context) {
+                continue;
+            }
+
+            [$floatX, $top] = $float->get_position();
+            $bottom = $top + $float->get_margin_height();
+            $floatStyle = $float->get_style();
+            $side = $floatStyle->float;
+            $hasClearance = $hasClearance || $floatStyle->clear !== "none";
+            $floats[] = [$floatX, $bottom, $float->get_margin_width(), $side];
+            $y = max($y, $style->clear === "both" || $style->clear === $side ? $bottom : $top);
+        }
+
+        if (!$hasClearance) {
+            return null;
+        }
+
+        $childWidth = $child->get_margin_width();
+        do {
+            $left = $x;
+            $right = $x + $width;
+            $next = null;
+
+            foreach ($floats as [$floatX, $bottom, $floatWidth, $side]) {
+                if (Helpers::lengthLess($y, $bottom)) {
+                    if ($side === "left") {
+                        $left = max($left, $floatX + $floatWidth);
+                    } else {
+                        $right = min($right, $floatX);
+                    }
+                    $next = $next === null ? $bottom : min($next, $bottom);
+                }
+            }
+
+            if ($next === null || Helpers::lengthLessOrEqual($childWidth, $right - $left)) {
+                return [$style->float === "left" ? $left : $right - $childWidth, $y];
+            }
+
+            $y = $next;
+        } while (true);
+    }
+
+    private function floatContext(AbstractFrameDecorator $frame): ?AbstractFrameDecorator
+    {
+        for ($parent = $frame->get_parent(); $parent !== null; $parent = $parent->get_parent()) {
+            $style = $parent->get_style();
+            if (!$parent->is_in_flow() || in_array($style->display, ["inline-block", "table-cell"], true)
+                || !in_array($style->overflow, ["visible", "clip"], true)
+            ) {
+                return $parent;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -874,7 +949,11 @@ class Block extends AbstractFrameReflower
                 break;
             }
 
+            $beforeFloatY = $child->get_position("y");
             $this->process_float($child, $cb_x, $width);
+            if ($child->get_position("y") > $beforeFloatY && $page->check_page_break($child)) {
+                break;
+            }
         }
 
         // Stop reflow if a page break has occurred before the frame, in which

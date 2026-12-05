@@ -200,7 +200,7 @@ class LineBox
             $floating_frame_parent = $floating_frame->get_parent();
             $id = $floating_frame->get_id();
 
-            if (isset($this->floating_blocks[$id])) {
+            if (isset($this->floating_blocks[$id]) || Helpers::lengthGreater($floating_frame->get_position("y"), $this->y)) {
                 continue;
             }
 
@@ -220,7 +220,7 @@ class LineBox
 
             // If the child is still shifted by the floating element
             if (self::$float_offset_anti_infinite_loop-- > 0 &&
-                $floating_frame->get_position("y") + $floating_frame->get_margin_height() >= $this->y &&
+                Helpers::lengthGreater($floating_frame->get_position("y") + $floating_frame->get_margin_height(), $this->y) &&
                 $block->get_position("x") + $block->get_margin_width() >= $floating_frame->get_position("x")
             ) {
                 if ($float === "left") {
