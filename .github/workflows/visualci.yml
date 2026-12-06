@@ -1,0 +1,35 @@
+# Sends the PDFs from the "VisualCI PDFs" workflow to VisualCI, including
+# those of pull requests from forks, which get no secrets. It never checks
+# out or runs a pull request's code: it only uploads the PDFs.
+name: "VisualCI"
+
+on:
+  workflow_run:
+    workflows: ["VisualCI PDFs"]
+    types: [completed]
+
+permissions:
+  actions: read # download the PDFs
+  pull-requests: read # find the pull request they belong to
+  contents: read
+
+jobs:
+  send:
+    name: "Send PDFs"
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      # The default branch: a pull request's commits are only fetched, so
+      # VisualCI finds the approved PDFs through their ancestors.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Send the PDFs to VisualCI
+        uses: DocSpring/visualci/clients/github-action@v0.2.34
+        with:
+          token: ${{ secrets.VISUALCI_TOKEN }}
+          artifact: visualci
+          upload: .
