@@ -1123,6 +1123,39 @@ class Cpdf
      * @throws FontNotFoundException
      * @throws Exception
      */
+    /**
+     * Classify a TrueType font as serif using its OS/2 table: the IBM font
+     * class (sFamilyClass) when set, otherwise the PANOSE serif style.
+     *
+     * @param string $file
+     * @return bool
+     */
+    private function isSerifFont(string $file): bool
+    {
+        try {
+            $font = Font::load($file);
+            if (!$font instanceof \FontLib\TrueType\File) {
+                return false;
+            }
+            $os2 = $font->getData("OS/2");
+            $font->close();
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        if (!is_array($os2)) {
+            return false;
+        }
+
+        $class = ($os2["sFamilyClass"] >> 8) & 0xFF;
+        if ($class !== 0) {
+            return $class >= 1 && $class <= 7;
+        }
+
+        $panose = $os2["panose"] ?? [];
+        return ($panose[0] ?? 0) === 2 && ($panose[1] ?? 0) >= 2 && $panose[1] <= 10;
+    }
+
     private function processFont(int $fontObjId, array $object_info)
     {
         $fontFileName = $object_info['fontFileName'];
@@ -1330,6 +1363,10 @@ class Cpdf
 
             if ($font['IsFixedPitch'] === 'true') {
                 $flags += 1;
+            }
+
+            if ($this->isSerifFont($fbfile)) {
+                $flags += pow(2, 1);
             }
 
             $flags += pow(2, 5); // assume non-sybolic
