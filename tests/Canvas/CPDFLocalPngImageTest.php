@@ -45,16 +45,18 @@ class CPDFLocalPngImageTest extends TestCase
      */
     private function render(array $environment): array
     {
-        $script = '
+        // A file, not -r: escapeshellarg() replaces double quotes on Windows
+        $script = $this->directory . "/render.php";
+        file_put_contents($script, '<?php
             require $argv[1] . "/vendor/autoload.php";
             $dompdf = new Dompdf\Dompdf();
             $dompdf->loadHtml("<img src=\"" . $argv[2] . "\">");
             $dompdf->render();
             echo substr($dompdf->output(), 0, 5);
-        ';
+        ');
         // A string, not an array: proc_open() takes an array only from PHP 7.4 on
         $command = implode(" ", array_map("escapeshellarg", [
-            PHP_BINARY, "-r", $script, "--",
+            PHP_BINARY, $script,
             realpath(__DIR__ . "/../.."),
             realpath(__DIR__ . "/../_files/red-dot.png"),
         ]));
