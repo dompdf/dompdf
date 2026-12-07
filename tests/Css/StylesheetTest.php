@@ -112,4 +112,68 @@ CSS
         $this->assertSame("blob://", substr($sheet->resolve_url($styles["div"][0]->get_specified("background_image")), 0, 7));
         $this->assertSame($dataUri, $styles["div"][0]->background_image);
     }
+
+    /**
+     * Confirms that data URIs in style attributes are also parsed internally
+     * as blob URIs, so that long data URIs are not lost to the PCRE limits.
+     */
+    public function testInlineStyleDataUriHandling(): void
+    {
+        $basePath = realpath(__DIR__ . "/..");
+        $imagePath = "$basePath/_files/jamaica.jpg";
+        $imageEncoded = base64_encode(file_get_contents($imagePath));
+        $dataUri = "data:image/jpeg;base64," . $imageEncoded;
+        $html = "<html><body>"
+            . "<div style=\"background-image: url($dataUri)\"></div>"
+            . "<p style=\"background: #000 url('$dataUri') no-repeat\"></p>"
+            . "</body></html>";
+
+        $dompdf = new Dompdf();
+        $dompdf->loadHtml($html);
+        $tree = $dompdf->getTree();
+        $tree->build_tree();
+        $dompdf->getCss()->apply_styles($tree);
+
+        $styles = [];
+        foreach ($tree as $frame) {
+            $styles[$frame->get_node()->nodeName] = $frame->get_style();
+        }
+
+        $this->assertSame($dataUri, $styles["div"]->background_image);
+        $this->assertSame("#000", $styles["p"]->get_specified("background_color"));
+        $this->assertSame($dataUri, $styles["p"]->background_image);
+    }
+  
+    public function testFontFaceWithoutFamilyIsIgnored(): void
+    {
+        $fontPath = realpath(__DIR__ . "/../../lib/fonts/DejaVuSans.ttf");
+        $css = "@font-face { src: url(\"$fontPath\"); }";
+
+        $dompdf = new Dompdf();
+        $fontMetrics = $dompdf->getFontMetrics();
+        $families = $fontMetrics->getFontFamilies();
+
+        $sheet = new Stylesheet($dompdf);
+        $sheet->load_css($css);
+
+        $this->assertSame($families, $fontMetrics->getFontFamilies());
+    }
+
+    public function testResolveUrlWithDisallowedProtocolDoesNotWarn(): void
+    {
+        $dompdf = new Dompdf(["allowedProtocols" => ["data://" => ["rules" => []]]]);
+        $sheet = new Stylesheet($dompdf);
+
+        set_error_handler(function (int $errno, string $errstr): bool {
+            throw new \ErrorException($errstr, 0, $errno);
+        }, E_WARNING);
+
+        try {
+            $resolved = $sheet->resolve_url("url('file:///tmp/x.png')");
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame("none", $resolved);
+    }
 }
