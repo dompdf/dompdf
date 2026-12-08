@@ -214,6 +214,31 @@ class CPDFTest extends TestCase
         $this->assertSame($expected, $canvas->font_supports_char($fontFile, $char));
     }
 
+    public static function fontDescriptorFlagsProvider(): array
+    {
+        return [
+            ["DejaVu Serif", "normal", 34],
+            ["DejaVu Serif", "italic", 98],
+            ["DejaVu Sans", "normal", 32],
+            ["DejaVu Sans Mono", "normal", 33],
+        ];
+    }
+
+    /**
+     * @dataProvider fontDescriptorFlagsProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('fontDescriptorFlagsProvider')]
+    public function testFontDescriptorFlags(string $family, string $style, int $expected): void
+    {
+        $dompdf = new Dompdf();
+        $dompdf->loadHtml("<p style=\"font-family: '$family'; font-style: $style\">Text</p>");
+        $dompdf->render();
+
+        preg_match_all('/\/Flags (\d+)/', $dompdf->output(), $matches);
+
+        $this->assertSame([(string) $expected], array_values(array_unique($matches[1])));
+    }
+
     public function testGetXmpMetadata(): void
     {
         $dompdf = new Dompdf();
