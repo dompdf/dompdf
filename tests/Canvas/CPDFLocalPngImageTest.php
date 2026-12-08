@@ -2,6 +2,7 @@
 namespace Dompdf\Tests\Canvas;
 
 use Dompdf\Tests\TestCase;
+use Symfony\Component\Process\Process;
 
 /**
  * A local PNG with transparency reaches Cpdf as a file:// URL. Imagick and
@@ -52,25 +53,14 @@ class CPDFLocalPngImageTest extends TestCase
             $dompdf->render();
             echo substr($dompdf->output(), 0, 5);
         ';
-        // A string, not an array: proc_open() takes an array only from PHP 7.4 on
-        $command = implode(" ", array_map("escapeshellarg", [
+        $process = new Process([
             PHP_BINARY, "-r", $script, "--",
             realpath(__DIR__ . "/../.."),
             realpath(__DIR__ . "/../_files/red-dot.png"),
-        ]));
-        $process = proc_open(
-            $command,
-            [1 => ["pipe", "w"], 2 => ["pipe", "w"]],
-            $pipes,
-            null,
-            array_merge(getenv(), $environment)
-        );
-        $output = stream_get_contents($pipes[1]);
-        $errors = stream_get_contents($pipes[2]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
+        ], null, $environment);
+        $process->run();
 
-        return [proc_close($process), $output, $errors];
+        return [$process->getExitCode(), $process->getOutput(), $process->getErrorOutput()];
     }
 
     public function testLocalTransparentPngIsRendered(): void
