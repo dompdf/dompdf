@@ -25,6 +25,34 @@ class CPDFTest extends TestCase
         $this->assertNotSame("", $output);
     }
 
+    public static function svgWithoutUsableSizeProvider(): array
+    {
+        return [
+            "zero width and height" => ["zero-size.svg"],
+            "prefixed root element" => ["prefixed-root.svg"],
+        ];
+    }
+
+    /**
+     * @dataProvider svgWithoutUsableSizeProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('svgWithoutUsableSizeProvider')]
+    public function testSvgImageWithoutUsableSize(string $file): void
+    {
+        $basePath = realpath(__DIR__ . "/..");
+        $imagePath = "$basePath/_files/$file";
+
+        $dompdf = new Dompdf();
+        $canvas = new CPDF([0, 0, 200, 200], "portrait", $dompdf);
+        $canvas->new_page();
+        $pdf = $canvas->get_cpdf();
+        $objectCount = count($pdf->objects);
+
+        $canvas->image($imagePath, 0, 0, 5, 5);
+
+        $this->assertCount($objectCount, $pdf->objects);
+    }
+
     public function testPageScript(): void
     {
         global $called;
