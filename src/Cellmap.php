@@ -619,6 +619,11 @@ class Cellmap
         $colspan = max((int) $node->getAttribute("colspan"), 1);
         $rowspan = max((int) $node->getAttribute("rowspan"), 1);
 
+        // A cell must not span past the end of its row group
+        if ($rowspan > 1) {
+            $rowspan = $this->count_rows_from($frame->get_parent(), $rowspan);
+        }
+
         // Find the next available column (fix by Ciro Mondueri)
         $ac = $this->__col;
         while (isset($this->_cells[$this->__row][$ac])) {
@@ -798,6 +803,30 @@ class Cellmap
                 $col["max-width"] = $col["min-width"];
             }
         }
+    }
+
+    /**
+     * Count the given row and the rows following it within its row group, up
+     * to the given maximum.
+     *
+     * @param Frame $row
+     * @param int   $max
+     *
+     * @return int
+     */
+    protected function count_rows_from(Frame $row, int $max): int
+    {
+        $count = 0;
+
+        for ($r = $row; $r !== null && $count < $max; $r = $r->get_next_sibling()) {
+            if ($r->get_style()->display !== "table-row") {
+                break;
+            }
+
+            $count++;
+        }
+
+        return max($count, 1);
     }
 
     protected function add_row(): void
