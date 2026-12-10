@@ -43,9 +43,12 @@ class CPDFTest extends TestCase
         $dompdf = new Dompdf();
         $canvas = new CPDF([0, 0, 200, 200], "portrait", $dompdf);
         $canvas->new_page();
+        $pdf = $canvas->get_cpdf();
+        $objectCount = count($pdf->objects);
+
         $canvas->image($imagePath, 0, 0, 5, 5);
-        $output = $canvas->output();
-        $this->assertNotSame("", $output);
+
+        $this->assertCount($objectCount, $pdf->objects);
     }
 
     public function testPageScript(): void
