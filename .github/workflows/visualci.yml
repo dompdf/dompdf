@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 0
 
       - name: Send the PDFs to VisualCI
-        uses: DocSpring/visualci/clients/github-action@v0.2.34
+        uses: DocSpring/visualci-action@0f1174841dad4593384602c96107983cedc0ff13 # v1.0.18
         with:
           token: ${{ secrets.VISUALCI_TOKEN }}
           artifact: visualci
