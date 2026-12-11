@@ -344,4 +344,71 @@ class CPDFTest extends TestCase
 
         $this->assertNotSame("", $output);
     }
+
+    public static function ellipsePaintingOperatorProvider(): array
+    {
+        return [
+            "fill and close-stroke" => [true, true, true, " b"],
+            "fill and open-stroke" => [false, true, true, " B"],
+            "fill only" => [true, true, false, " f"],
+            "close-stroke only" => [true, false, true, " s"],
+            "open-stroke only" => [false, false, true, " S"],
+            "neither fill nor stroke" => [true, false, false, ""],
+        ];
+    }
+
+    /**
+     * @dataProvider ellipsePaintingOperatorProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('ellipsePaintingOperatorProvider')]
+    public function testEllipsePaintingOperator(bool $close, bool $fill, bool $stroke, string $expectedOperator): void
+    {
+        $dompdf = new Dompdf();
+        $canvas = new CPDF([0, 0, 200, 200], "portrait", $dompdf);
+        $canvas->get_cpdf()->ellipse(50, 50, 10, 0, 0, 4, 0, 360, $close, $fill, $stroke);
+
+        $output = $canvas->output(["compress" => false]);
+        $this->assertSame(1, preg_match("/ c([^\n]*)\nendstream/", $output, $matches));
+        $this->assertSame($expectedOperator, $matches[1]);
+    }
+
+    public function testFilledEllipseEmitsFillOnly(): void
+    {
+        $dompdf = new Dompdf();
+        $canvas = new CPDF([0, 0, 200, 200], "portrait", $dompdf);
+        $canvas->get_cpdf()->filledEllipse(50, 50, 10);
+
+        $output = $canvas->output(["compress" => false]);
+        $this->assertSame(1, preg_match("/ c([^\n]*)\nendstream/", $output, $matches));
+        $this->assertSame(" f", $matches[1]);
+    }
+
+    public function testCircleEmitsSingleValidPaintingOperator(): void
+    {
+        $dompdf = new Dompdf();
+        $filledCanvas = new CPDF([0, 0, 200, 200], "portrait", $dompdf);
+        $filledCanvas->circle(50, 50, 10, [0, 0, 0], null, [], true);
+
+        $filledOutput = $filledCanvas->output(["compress" => false]);
+        $this->assertGreaterThan(0, preg_match_all("/ c([^\n]*)/", $filledOutput, $filledMatches));
+        $this->assertSame(" f", end($filledMatches[1]));
+
+        $strokedCanvas = new CPDF([0, 0, 200, 200], "portrait", $dompdf);
+        $strokedCanvas->circle(50, 50, 10, [0, 0, 0], 1, [], false);
+
+        $strokedOutput = $strokedCanvas->output(["compress" => false]);
+        $this->assertGreaterThan(0, preg_match_all("/ c([^\n]*)/", $strokedOutput, $strokedMatches));
+        $this->assertSame(" s", end($strokedMatches[1]));
+    }
+
+    public function testDiscListBulletProducesValidContentStream(): void
+    {
+        $dompdf = new Dompdf();
+        $dompdf->loadHtml('<ul><li>Item</li></ul>');
+        $dompdf->render();
+
+        $output = $dompdf->output(["compress" => false]);
+        $this->assertSame(0, preg_match("/ c f [sS]/", $output));
+        $this->assertSame(1, preg_match("/ c f\n/", $output));
+    }
 }
