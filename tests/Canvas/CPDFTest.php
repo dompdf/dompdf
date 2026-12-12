@@ -344,4 +344,24 @@ class CPDFTest extends TestCase
 
         $this->assertNotSame("", $output);
     }
+
+    /**
+     * A filled circle must not emit two path-painting operators in a row
+     * ("... c f s"), which is invalid PDF and rejected by strict
+     * validators. See https://github.com/dompdf/dompdf/issues/3839
+     */
+    public function testFilledCircleEmitsSinglePaintingOperator(): void
+    {
+        $dompdf = new Dompdf();
+        $canvas = new CPDF([0, 0, 200, 200], "portrait", $dompdf);
+        $canvas->circle(50, 50, 10, [0, 0, 0], null, [], true);
+        $canvas->circle(100, 50, 10, [0, 0, 0], 1, [], false);
+
+        $output = $canvas->output(["compress" => false]);
+
+        $this->assertStringNotContainsString(" f s", $output);
+        $this->assertStringNotContainsString(" f S", $output);
+        $this->assertMatchesRegularExpression("/ c f\b/", $output);
+        $this->assertMatchesRegularExpression("/ c s\b/", $output);
+    }
 }
