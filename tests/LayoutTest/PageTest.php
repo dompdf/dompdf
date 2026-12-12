@@ -76,6 +76,92 @@ HTML
                 2,
                 ["box" => 2]
             ],
+            "table header stays with the first row" => [
+                <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    @page {
+        size: 400pt 400pt;
+        margin: 0;
+    }
+
+    body {
+        margin: 0;
+    }
+
+    .a {
+        height: 320pt;
+    }
+
+    th, td {
+        height: 45pt;
+    }
+</style>
+</head>
+<body>
+<div class="a"></div>
+<table>
+    <thead>
+        <tr><th class="h1"></th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="r1"></td></tr>
+        <tr><td class="r2"></td></tr>
+    </tbody>
+</table>
+</body>
+</html>
+HTML
+,
+                2,
+                ["a" => 1, "h1" => 2, "r1" => 2, "r2" => 2]
+            ],
+            "table header with two rows stays with the first row" => [
+                <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    @page {
+        size: 400pt 400pt;
+        margin: 0;
+    }
+
+    body {
+        margin: 0;
+    }
+
+    .a {
+        height: 270pt;
+    }
+
+    th, td {
+        height: 45pt;
+    }
+</style>
+</head>
+<body>
+<div class="a"></div>
+<table>
+    <thead>
+        <tr><th class="h1"></th></tr>
+        <tr><th class="h2"></th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="r1"></td></tr>
+    </tbody>
+</table>
+</body>
+</html>
+HTML
+,
+                2,
+                ["a" => 1, "h1" => 2, "h2" => 2, "r1" => 2]
+            ],
             "bottom margin does not have to fit" => [
                 <<<HTML
 <!DOCTYPE html>
