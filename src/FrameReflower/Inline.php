@@ -165,6 +165,12 @@ class Inline extends AbstractFrameReflower
             if (!$frame->content_set) {
                 return;
             }
+
+            // Stop reflow if a page break has occurred. The children following
+            // the break have been moved to the next page
+            if ($page->is_full()) {
+                break;
+            }
         }
 
         // Assume the position of the first in-flow child, otherwise use the
