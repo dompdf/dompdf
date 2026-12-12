@@ -278,6 +278,49 @@ HTML
                 2,
                 ["p" => 1, "c" => 2]
             ],
+            "break before the previous child of an inline parent" => [
+                <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    @page {
+        size: 400pt 400pt;
+        margin: 0;
+    }
+
+    body {
+        margin: 0;
+    }
+
+    .a {
+        height: 250pt;
+    }
+
+    .b {
+        height: 50pt;
+        page-break-after: avoid;
+    }
+
+    .c td {
+        height: 150pt;
+    }
+</style>
+</head>
+<body>
+<span>
+    <div class="a"></div>
+    <div class="b"></div>
+    <table class="c"><tr><td></td></tr></table>
+</span>
+</body>
+</html>
+HTML
+,
+                2,
+                ["a" => 1, "b" => 2, "c" => 2]
+            ],
         ];
     }
 
