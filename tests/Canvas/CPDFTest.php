@@ -361,7 +361,7 @@ class CPDFTest extends TestCase
 
         $this->assertStringNotContainsString(" f s", $output);
         $this->assertStringNotContainsString(" f S", $output);
-        $this->assertMatchesRegularExpression("/ c f\b/", $output);
-        $this->assertMatchesRegularExpression("/ c s\b/", $output);
+        $this->assertSame(1, preg_match("/ c f\b/", $output));
+        $this->assertSame(1, preg_match("/ c s\b/", $output));
     }
 }
