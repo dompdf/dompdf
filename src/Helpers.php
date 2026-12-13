@@ -766,24 +766,12 @@ class Helpers
             [$c, $m, $y, $k] = $c;
         }
 
-        $c *= 255;
-        $m *= 255;
-        $y *= 255;
-        $k *= 255;
-
-        $r = (1 - round(2.55 * ($c + $k)));
-        $g = (1 - round(2.55 * ($m + $k)));
-        $b = (1 - round(2.55 * ($y + $k)));
-
-        if ($r < 0) {
-            $r = 0;
-        }
-        if ($g < 0) {
-            $g = 0;
-        }
-        if ($b < 0) {
-            $b = 0;
-        }
+        // The CMYK components are expected in the range [0, 1]. Convert to RGB
+        // using the standard formula, which keeps each resulting component in
+        // the range [0, 1] as expected by the callers.
+        $r = (1 - $c) * (1 - $k);
+        $g = (1 - $m) * (1 - $k);
+        $b = (1 - $y) * (1 - $k);
 
         return [
             $r, $g, $b,
