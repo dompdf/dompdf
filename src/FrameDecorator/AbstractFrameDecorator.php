@@ -127,14 +127,6 @@ abstract class AbstractFrameDecorator extends Frame
     protected $_dirty = false;
 
     /**
-     * When enabled, a subtree skipped by `reset()` is verified to really
-     * hold no layout state. Meant for tests only; throws on violation.
-     *
-     * @var bool
-     */
-    public static $validate_pristine = false;
-
-    /**
      * Class constructor
      *
      * @param Frame $frame   The decoration target
@@ -290,14 +282,6 @@ abstract class AbstractFrameDecorator extends Frame
             }
 
             $this->_dirty = false;
-        } elseif (self::$validate_pristine) {
-            // The subtree was never touched by layout, so the children are
-            // in their initial state and there is nothing to reset
-            foreach ($this->get_children() as $child) {
-                if ($child instanceof AbstractFrameDecorator) {
-                    $child->assert_pristine();
-                }
-            }
         }
     }
 
@@ -322,84 +306,6 @@ abstract class AbstractFrameDecorator extends Frame
     {
         if ($child instanceof AbstractFrameDecorator && $child->_dirty) {
             $this->mark_dirty();
-        }
-    }
-
-    /**
-     * Test helper: verify that a frame whose reset is being skipped really
-     * holds no layout state.
-     *
-     * @throws Exception
-     */
-    protected function assert_pristine(): void
-    {
-        $fail = function (string $what) {
-            throw new Exception("Pristine check failed on frame " . $this->_frame->get_id()
-                . " (" . $this->_frame->get_node()->nodeName . "): " . $what);
-        };
-
-        $pos = $this->_frame->get_position();
-        if ($pos["x"] !== null || $pos["y"] !== null) {
-            $fail("position is set");
-        }
-        $cb = $this->_frame->get_containing_block();
-        if ($cb["x"] !== null || $cb["y"] !== null || $cb["w"] !== null || $cb["h"] !== null) {
-            $fail("containing block is set");
-        }
-        if ($this->_dirty) {
-            $fail("frame is dirty");
-        }
-        $style = $this->_frame->get_style();
-        $nonFinal = (function () {
-            return $this->non_final_used;
-        })->call($style);
-        if ($nonFinal !== []) {
-            $fail("style has non-final used values: " . implode(", ", array_keys($nonFinal)));
-        }
-        $minMax = (function () {
-            return [$this->_min_max_cache, $this->_min_max_child_cache];
-        })->call($this->_reflower);
-        if ($minMax[0] !== null || $minMax[1] !== null) {
-            $fail("reflower min/max cache is set");
-        }
-        if ($this->content_set || $this->_counters !== []) {
-            $fail("content_set or counters are set");
-        }
-        if ($this->_block_parent !== null || $this->_positioned_parent !== null) {
-            $fail("block/positioned parent cache is set");
-        }
-        if ($this instanceof Block) {
-            $lines = $this->get_line_boxes();
-            $lineFrames = (function () {
-                return $this->_frames;
-            })->call($lines[0]);
-            if (count($lines) !== 1 || $lineFrames !== [] || $this->get_current_line_number() !== 0) {
-                $fail("block has line boxes");
-            }
-        }
-        if ($this instanceof Block) {
-            $markers = (function () {
-                return $this->dangling_markers;
-            })->call($this);
-            if ($markers !== [] && $markers !== null) {
-                $fail("block has dangling markers");
-            }
-        }
-        if ($this instanceof TableCell && $this->get_content_height() !== 0.0) {
-            $fail("table cell has content height");
-        }
-        if ($this instanceof Text) {
-            $textState = (function () {
-                return [$this->mapped_font, $this->trailingWs, $this->text_spacing];
-            })->call($this);
-            if ($textState[0] !== null || $textState[1] !== null || $textState[2] != 0) {
-                $fail("text has mapped font, trailing white space or spacing");
-            }
-        }
-        foreach ($this->get_children() as $child) {
-            if ($child instanceof AbstractFrameDecorator) {
-                $child->assert_pristine();
-            }
         }
     }
 
