@@ -12,6 +12,36 @@ use FontLib\Font;
 
 class CPDFTest extends TestCase
 {
+    /** @var string[] */
+    private $directories = [];
+
+    protected function tearDown(): void
+    {
+        gc_collect_cycles();
+        foreach ($this->directories as $directory) {
+            if (!is_dir($directory)) {
+                return;
+            }
+
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::CHILD_FIRST
+            );
+
+            foreach ($iterator as $item) {
+                if ($item->isDir()) {
+                    rmdir($item->getPathname());
+                } else {
+                    unlink($item->getPathname());
+                }
+            }
+
+            rmdir($directory);
+        }
+
+        parent::tearDown();
+    }
+
     public function testImage(): void
     {
         $basePath = realpath(__DIR__ . "/..");
@@ -306,6 +336,7 @@ class CPDFTest extends TestCase
     public function testFontWithoutSpaceGlyph(): void
     {
         $dir = sys_get_temp_dir() . "/dompdf_test_" . uniqid();
+        $this->directories[] = $dir;
         mkdir($dir);
 
         // Create a font that only provides the glyphs A to F
@@ -338,8 +369,6 @@ class CPDFTest extends TestCase
             $output = $dompdf->output();
         } finally {
             restore_error_handler();
-            array_map("unlink", glob("$dir/*"));
-            rmdir($dir);
         }
 
         $this->assertNotSame("", $output);
