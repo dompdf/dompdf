@@ -6,6 +6,9 @@ use Dompdf\Tests\TestCase;
 
 class OptionsTest extends TestCase
 {
+    /** @var string[] */
+    private $directories = [];
+
     public function testConstructor()
     {
         $root = realpath(dirname(__DIR__));
@@ -37,6 +40,33 @@ class OptionsTest extends TestCase
 
         $option = new Options(['tempDir' => 'test1']);
         $this->assertEquals('test1', $option->getTempDir());
+    }
+
+    protected function tearDown(): void
+    {
+        gc_collect_cycles();
+        foreach ($this->directories as $directory) {
+            if (!is_dir($directory)) {
+                return;
+            }
+
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::CHILD_FIRST
+            );
+
+            foreach ($iterator as $item) {
+                if ($item->isDir()) {
+                    rmdir($item->getPathname());
+                } else {
+                    unlink($item->getPathname());
+                }
+            }
+
+            rmdir($directory);
+        }
+
+        parent::tearDown();
     }
 
     public function testSetters()
@@ -415,6 +445,7 @@ class OptionsTest extends TestCase
     public function testValidateLocalUriRejectsSiblingPathWithMatchingPrefix()
     {
         $baseDir = sys_get_temp_dir() . "/dompdf-options-" . uniqid("", true);
+        $this->directories[] = $baseDir;
         $chrootDir = $baseDir . "/sandbox/root";
         $insideFile = $chrootDir . "/inside.html";
         $prefixedOutsideFile = $baseDir . "/sandbox/root_secret/secret.html";
@@ -424,46 +455,39 @@ class OptionsTest extends TestCase
         file_put_contents($insideFile, "<html><body>inside</body></html>");
         file_put_contents($prefixedOutsideFile, "<html><body>outside</body></html>");
 
-        try {
-            $options = new Options();
-            $options->setChroot([$chrootDir]);
-            $options->setRootDir($baseDir . "/not-used");
+        $options = new Options();
+        $options->setChroot([$chrootDir]);
+        $options->setRootDir($baseDir . "/not-used");
 
-            [$insideValid, $insideMessage] = $options->validateLocalUri("file://" . $insideFile);
-            [$outsideValid, $outsideMessage] = $options->validateLocalUri("file://" . $prefixedOutsideFile);
+        [$insideValid, $insideMessage] = $options->validateLocalUri("file://" . $insideFile);
+        [$outsideValid, $outsideMessage] = $options->validateLocalUri("file://" . $prefixedOutsideFile);
 
-            $this->assertTrue($insideValid);
-            $this->assertNull($insideMessage);
-            $this->assertFalse($outsideValid);
-            $this->assertSame(
-                "Permission denied. The file could not be found under the paths specified by Options::chroot.",
-                $outsideMessage
-            );
-        } finally {
-            $this->removeDirectory($baseDir);
-        }
+        $this->assertTrue($insideValid);
+        $this->assertNull($insideMessage);
+        $this->assertFalse($outsideValid);
+        $this->assertSame(
+            "Permission denied. The file could not be found under the paths specified by Options::chroot.",
+            $outsideMessage
+        );
     }
 
     public function testValidateLocalUriReturnsFileNotFoundForMissingPath()
     {
         $baseDir = sys_get_temp_dir() . "/dompdf-options-" . uniqid("", true);
+        $this->directories[] = $baseDir;
         $chrootDir = $baseDir . "/sandbox/root";
         $missingFile = $chrootDir . "/missing.html";
 
         mkdir($chrootDir, 0777, true);
 
-        try {
-            $options = new Options();
-            $options->setChroot([$chrootDir]);
-            $options->setRootDir($baseDir . "/not-used");
+        $options = new Options();
+        $options->setChroot([$chrootDir]);
+        $options->setRootDir($baseDir . "/not-used");
 
-            [$isValid, $message] = $options->validateLocalUri("file://" . $missingFile);
+        [$isValid, $message] = $options->validateLocalUri("file://" . $missingFile);
 
-            $this->assertFalse($isValid);
-            $this->assertSame("File not found.", $message);
-        } finally {
-            $this->removeDirectory($baseDir);
-        }
+        $this->assertFalse($isValid);
+        $this->assertSame("File not found.", $message);
     }
 
     public function testArtifactPathValidation()
@@ -499,28 +523,6 @@ class OptionsTest extends TestCase
         $this->assertEquals(50000000, $options->getImageByteSizeLimit());
         $options->setImageByteSizeLimit(-1);
         $this->assertEquals(-1, $options->getImageByteSizeLimit());
-    }
-
-    private function removeDirectory(string $directory): void
-    {
-        if (!is_dir($directory)) {
-            return;
-        }
-
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST
-        );
-
-        foreach ($iterator as $item) {
-            if ($item->isDir()) {
-                rmdir($item->getPathname());
-            } else {
-                unlink($item->getPathname());
-            }
-        }
-
-        rmdir($directory);
     }
 
     private function translateNumberStringToInt($value)
