@@ -536,4 +536,19 @@ class OptionsTest extends TestCase
         }
         return is_numeric($value) ? (int)$value : 0;
     }
+
+    public function testFontByteSizeLimit(): void
+    {
+        $option = new Options();
+        $this->assertSame(-1, $option->getFontByteSizeLimit());
+
+        $option->set("fontByteSizeLimit", "2M");
+        $this->assertSame(2 * 1024 * 1024, $option->getFontByteSizeLimit());
+
+        $option->set("font_byte_size_limit", 1000);
+        $this->assertSame(1000, $option->get("fontByteSizeLimit"));
+
+        $option->setFontByteSizeLimit(0);
+        $this->assertSame(-1, $option->getFontByteSizeLimit());
+    }
 }

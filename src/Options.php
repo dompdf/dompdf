@@ -171,6 +171,16 @@ class Options
     private $imageByteSizeLimit = -1;
 
     /**
+     * The maximum size of a font file loaded via @font-face, in bytes
+     *
+     * Downloads are aborted as soon as they exceed the limit. A value of -1
+     * disables the limit.
+     *
+     * @var int
+     */
+    private $fontByteSizeLimit = -1;
+
+    /**
      * Enable embedded PHP
      *
      * If this setting is set to true then DOMPDF will automatically evaluate
@@ -904,20 +914,53 @@ class Options
      */
     public function setImageByteSizeLimit($imageByteSizeLimit)
     {
-        // Convert shorthand notation to bytes
-        if (preg_match('/^(\\d+)([KMG])$/i', $imageByteSizeLimit, $matches)) {
-            if (strtoupper($matches[2]) == 'K') {
-                $imageByteSizeLimit = (int)$matches[1] * 1024;
-            } elseif (strtoupper($matches[2]) == 'M') {
-                $imageByteSizeLimit = (int)$matches[1] * 1024 * 1024;
-            } elseif (strtoupper($matches[2]) == 'G') {
-                $imageByteSizeLimit = (int)$matches[1] * 1024 * 1024 * 1024;
-            }
-        }
+        $imageByteSizeLimit = $this->parseByteSize($imageByteSizeLimit);
         if (is_numeric($imageByteSizeLimit)) {
             $this->imageByteSizeLimit = $imageByteSizeLimit > 0 ? $imageByteSizeLimit : -1;
         }
         return $this;
+    }
+
+    /**
+     * @param int|string $fontByteSizeLimit The limit in bytes, or in
+     *                                      shorthand notation like "10M"
+     * @return $this
+     */
+    public function setFontByteSizeLimit($fontByteSizeLimit)
+    {
+        $fontByteSizeLimit = $this->parseByteSize($fontByteSizeLimit);
+        if (is_numeric($fontByteSizeLimit)) {
+            $this->fontByteSizeLimit = $fontByteSizeLimit > 0 ? (int) $fontByteSizeLimit : -1;
+        }
+        return $this;
+    }
+
+    /**
+     * @return int
+     */
+    public function getFontByteSizeLimit()
+    {
+        return $this->fontByteSizeLimit;
+    }
+
+    /**
+     * Converts shorthand byte notation (e.g. 10M) to bytes
+     *
+     * @param mixed $size
+     * @return mixed
+     */
+    private function parseByteSize($size)
+    {
+        if (is_string($size) && preg_match('/^(\\d+)([KMG])$/i', $size, $matches)) {
+            if (strtoupper($matches[2]) == 'K') {
+                $size = (int)$matches[1] * 1024;
+            } elseif (strtoupper($matches[2]) == 'M') {
+                $size = (int)$matches[1] * 1024 * 1024;
+            } elseif (strtoupper($matches[2]) == 'G') {
+                $size = (int)$matches[1] * 1024 * 1024 * 1024;
+            }
+        }
+        return $size;
     }
 
     /**

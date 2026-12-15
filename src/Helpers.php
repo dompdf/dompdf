@@ -1133,11 +1133,19 @@ class Helpers
                     curl_setopt($curl, CURLOPT_RESUME_FROM, $offset);
                 }
 
+                $maxlenExceeded = false;
                 if ($maxlen > 0) {
-                    curl_setopt($curl, CURLOPT_BUFFERSIZE, 128);
+                    // Small buffers let small limits abort promptly; larger
+                    // limits use curl's default buffer size
+                    if ($maxlen < 16384) {
+                        curl_setopt($curl, CURLOPT_BUFFERSIZE, 128);
+                    }
                     curl_setopt($curl, CURLOPT_NOPROGRESS, false);
-                    curl_setopt($curl, CURLOPT_PROGRESSFUNCTION, function ($res, $download_size_total, $download_size, $upload_size_total, $upload_size) use ($maxlen) {
-                        return ($download_size > $maxlen) ? 1 : 0;
+                    curl_setopt($curl, CURLOPT_PROGRESSFUNCTION, function ($res, $download_size_total, $download_size, $upload_size_total, $upload_size) use ($maxlen, &$maxlenExceeded) {
+                        // Abort as soon as the announced or received size
+                        // exceeds the limit
+                        $maxlenExceeded = $download_size_total > $maxlen || $download_size > $maxlen;
+                        return $maxlenExceeded ? 1 : 0;
                     });
                 }
 
@@ -1191,6 +1199,10 @@ class Helpers
                 }
 
                 $data = curl_exec($curl);
+
+                if ($maxlenExceeded) {
+                    trigger_error("Download of $uri aborted: it exceeds $maxlen bytes", E_USER_WARNING);
+                }
 
                 if ($data !== false && !curl_errno($curl)) {
                     switch ($http_code = curl_getinfo($curl, CURLINFO_HTTP_CODE)) {
