@@ -1307,4 +1307,46 @@ class Helpers
     {
         return $a >= $b || self::lengthEqual($a, $b);
     }
+
+    /**
+     * Write a file so that readers never see partial content
+     *
+     * The content is written to a temporary file in the target directory,
+     * which is then renamed to the target path. Concurrent readers see either
+     * the previous file or the complete new one.
+     *
+     * @param string          $path    The target path
+     * @param string|callable $content The content, or a callable that writes
+     *                                 the content to the path it is given
+     *
+     * @return bool Whether the file was written
+     */
+    public static function writeFileAtomic(string $path, $content): bool
+    {
+        $dir = dirname($path);
+        if (!is_dir($dir) || !is_writable($dir)) {
+            return false;
+        }
+
+        $tmp = $path . "." . bin2hex(random_bytes(6)) . ".tmp";
+
+        try {
+            if (is_callable($content)) {
+                $content($tmp);
+                $written = is_file($tmp);
+            } else {
+                $written = @file_put_contents($tmp, $content) === strlen($content);
+            }
+
+            if ($written && @rename($tmp, $path)) {
+                return true;
+            }
+        } finally {
+            if (is_file($tmp)) {
+                @unlink($tmp);
+            }
+        }
+
+        return false;
+    }
 }
