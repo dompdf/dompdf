@@ -92,7 +92,55 @@ class FontMetrics
      */
     public function saveFontFamilies()
     {
-        file_put_contents($this->getUserFontsFilePath(), json_encode($this->userFonts, JSON_PRETTY_PRINT));
+        $file = $this->getUserFontsFilePath();
+        $handle = @fopen($file, "c+");
+        if ($handle === false) {
+            return;
+        }
+
+        // Other processes may have registered fonts since the file was
+        // loaded. Merge them in under an exclusive lock instead of
+        // overwriting them
+        if (flock($handle, LOCK_EX)) {
+            $stored = json_decode((string) stream_get_contents($handle), true);
+            if (is_array($stored)) {
+                foreach ($stored as $family => $variants) {
+                    if (is_array($variants)) {
+                        $this->userFonts[$family] = array_merge($variants, $this->userFonts[$family] ?? []);
+                    }
+                }
+                unset($this->fontFamilies);
+            }
+
+            ftruncate($handle, 0);
+            rewind($handle);
+            fwrite($handle, json_encode($this->userFonts, JSON_PRETTY_PRINT));
+            fflush($handle);
+            flock($handle, LOCK_UN);
+        }
+
+        fclose($handle);
+    }
+
+    /**
+     * Reads the user font families file under a shared lock
+     *
+     * @return array|null
+     */
+    private function readUserFontsFile()
+    {
+        $handle = @fopen($this->getUserFontsFilePath(), "r");
+        if ($handle === false) {
+            return null;
+        }
+
+        $content = flock($handle, LOCK_SH) ? stream_get_contents($handle) : false;
+        flock($handle, LOCK_UN);
+        fclose($handle);
+
+        $userFonts = $content === false ? null : json_decode($content, true);
+
+        return is_array($userFonts) ? $userFonts : [];
     }
 
     /**
@@ -113,8 +161,9 @@ class FontMetrics
         $file = $this->options->getRootDir() . "/lib/fonts/installed-fonts.dist.json";
         $this->bundledFonts = json_decode(file_get_contents($file), true);
 
-        if (is_readable($this->getUserFontsFilePath())) {
-            $this->userFonts = json_decode(file_get_contents($this->getUserFontsFilePath()), true);
+        $userFonts = is_readable($this->getUserFontsFilePath()) ? $this->readUserFontsFile() : null;
+        if ($userFonts !== null) {
+            $this->userFonts = $userFonts;
         } else {
             $this->loadFontFamiliesLegacy();
         }
@@ -235,14 +284,6 @@ class FontMetrics
         }
 
         $font->parse();
-        $font->saveAdobeFontMetrics("$localFilePath.ufm");
-        $font->close();
-
-        unlink($localTempFile);
-
-        if ( !file_exists("$localFilePath.ufm") ) {
-            return false;
-        }
 
         $fontExtension = ".ttf";
         switch ($font->getFontType()) {
@@ -252,11 +293,18 @@ class FontMetrics
                 break;
         }
 
-        // Save the changes
-        file_put_contents($localFilePath.$fontExtension, $remoteFileContent);
+        // Write the font file first and the metrics last: Font files are
+        // only used once their metrics exist. Both writes are atomic, so
+        // concurrent renders never read a partially written file
+        $saved = Helpers::writeFileAtomic($localFilePath . $fontExtension, $remoteFileContent)
+            && Helpers::writeFileAtomic("$localFilePath.ufm", function ($path) use ($font) {
+                $font->saveAdobeFontMetrics($path);
+            });
 
-        if ( !file_exists($localFilePath.$fontExtension) ) {
-            unlink("$localFilePath.ufm");
+        $font->close();
+        unlink($localTempFile);
+
+        if (!$saved) {
             return false;
         }
 
