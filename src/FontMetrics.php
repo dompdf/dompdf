@@ -6,7 +6,10 @@
  */
 namespace Dompdf;
 
+use Dompdf\Adapter\CPDF;
 use Dompdf\Css\Style;
+use Dompdf\FontStore\FontStoreInterface;
+use Dompdf\FontStore\FontStoreStreamWrapper;
 use FontLib\Font;
 
 /**
@@ -194,32 +197,21 @@ class FontMetrics
         $prefix = preg_replace("/[^-_\w]+/", "", $prefix);
 
         $localFile = $prefix . "_" . $remoteHash;
+
+        $store = $this->getFontStore();
+        if ($store !== null) {
+            return $this->registerFontInStore($store, $fontname, $styleString, $localFile, $remoteFile, $context);
+        }
+
         $localFilePath = $this->getOptions()->getFontDir() . "/" . $localFile;
 
         if (isset($entry[$styleString]) && $localFilePath == $entry[$styleString]) {
             return true;
         }
 
-
         $entry[$styleString] = $localFile;
 
-        // Download the remote file
-        [$protocol] = Helpers::explode_url($remoteFile);
-        $allowed_protocols = $this->options->getAllowedProtocols();
-        if (!array_key_exists($protocol, $allowed_protocols)) {
-            Helpers::record_warnings(E_USER_WARNING, "Permission denied on $remoteFile. The communication protocol is not supported.", __FILE__, __LINE__);
-            return false;
-        }
-
-        foreach ($allowed_protocols[$protocol]["rules"] as $rule) {
-            [$result, $message] = $rule($remoteFile);
-            if ($result !== true) {
-                Helpers::record_warnings(E_USER_WARNING, "Error loading $remoteFile: $message", __FILE__, __LINE__);
-                return false;
-            }
-        }
-
-        [$remoteFileContent, $http_response_header] = @Helpers::getFileContent($remoteFile, $context);
+        $remoteFileContent = $this->downloadFont($remoteFile, $context);
         if ($remoteFileContent === null) {
             return false;
         }
@@ -263,6 +255,106 @@ class FontMetrics
         $this->setFontFamily($fontname, $entry);
 
         return true;
+    }
+
+    /**
+     * Registers a font kept in a font store
+     *
+     * The font is found by its key alone, so no registry file is needed. It
+     * is only added to the families of this instance.
+     *
+     * @param FontStoreInterface $store
+     * @param string             $family     The family, in lower case
+     * @param string             $subtype    The subtype, see {@link getType()}
+     * @param string             $key        The key of the font, without extension
+     * @param string             $remoteFile The URL to load the font from
+     * @param resource|null      $context    The stream context to load it with
+     * @return bool
+     */
+    private function registerFontInStore(FontStoreInterface $store, string $family, string $subtype, string $key, string $remoteFile, $context): bool
+    {
+        $path = FontStoreStreamWrapper::register($store) . "/" . $key;
+
+        if (!$store->has("$key.ufm") || !$store->has("$key.ttf")) {
+            $content = $this->downloadFont($remoteFile, $context);
+            if ($content === null || !$store->write("$key.ttf", $content)) {
+                return false;
+            }
+
+            // php-font-lib expects reads to return the requested length,
+            // which stream wrappers do not guarantee. Parse a local copy
+            $localTempFile = @tempnam($this->options->get("tempDir"), "dompdf-font-");
+            if ($localTempFile === false || @file_put_contents($localTempFile, $content) !== strlen($content)) {
+                return false;
+            }
+
+            try {
+                $font = Font::load($localTempFile);
+                if (!$font) {
+                    $store->delete("$key.ttf");
+                    return false;
+                }
+
+                // Write the metrics last: The font is only used once they exist
+                $font->parse();
+                $font->saveAdobeFontMetrics("$path.ufm");
+                $font->close();
+            } finally {
+                unlink($localTempFile);
+            }
+
+            if (!$store->has("$key.ufm")) {
+                return false;
+            }
+        }
+
+        $this->userFonts[$family][$subtype] = $path;
+        unset($this->fontFamilies);
+
+        return true;
+    }
+
+    /**
+     * Returns the configured font store, if the canvas supports it
+     *
+     * @return FontStoreInterface|null
+     */
+    private function getFontStore(): ?FontStoreInterface
+    {
+        $store = $this->options->getFontStore();
+
+        // Other backends pass font paths to libraries that cannot read from
+        // stream wrappers
+        return $store !== null && $this->canvas instanceof CPDF ? $store : null;
+    }
+
+    /**
+     * Loads a font file, after checking that its URL may be accessed
+     *
+     * @param string        $remoteFile
+     * @param resource|null $context
+     * @return string|null The content, or null on failure
+     */
+    private function downloadFont(string $remoteFile, $context): ?string
+    {
+        [$protocol] = Helpers::explode_url($remoteFile);
+        $allowed_protocols = $this->options->getAllowedProtocols();
+        if (!array_key_exists($protocol, $allowed_protocols)) {
+            Helpers::record_warnings(E_USER_WARNING, "Permission denied on $remoteFile. The communication protocol is not supported.", __FILE__, __LINE__);
+            return null;
+        }
+
+        foreach ($allowed_protocols[$protocol]["rules"] as $rule) {
+            [$result, $message] = $rule($remoteFile);
+            if ($result !== true) {
+                Helpers::record_warnings(E_USER_WARNING, "Error loading $remoteFile: $message", __FILE__, __LINE__);
+                return null;
+            }
+        }
+
+        [$content] = @Helpers::getFileContent($remoteFile, $context);
+
+        return $content;
     }
 
     /**

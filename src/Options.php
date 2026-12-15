@@ -6,6 +6,8 @@
  */
 namespace Dompdf;
 
+use Dompdf\FontStore\FontStoreInterface;
+
 class Options
 {
     /**
@@ -169,6 +171,18 @@ class Options
      * @var int
      */
     private $imageByteSizeLimit = -1;
+
+    /**
+     * Storage for fonts loaded via @font-face
+     *
+     * When set, such fonts and their metrics are kept in the store instead
+     * of the font directory, and no registry file is written for them. Use
+     * {@link \Dompdf\FontStore\MemoryFontStore} on read-only filesystems.
+     * Only supported by the CPDF backend; other backends ignore the store.
+     *
+     * @var FontStoreInterface|null
+     */
+    private $fontStore;
 
     /**
      * Enable embedded PHP
@@ -926,6 +940,24 @@ class Options
     public function getImageByteSizeLimit()
     {
         return $this->imageByteSizeLimit;
+    }
+
+    /**
+     * @param FontStoreInterface|null $fontStore
+     * @return $this
+     */
+    public function setFontStore(?FontStoreInterface $fontStore)
+    {
+        $this->fontStore = $fontStore;
+        return $this;
+    }
+
+    /**
+     * @return FontStoreInterface|null
+     */
+    public function getFontStore()
+    {
+        return $this->fontStore;
     }
 
     /**
