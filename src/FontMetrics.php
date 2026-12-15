@@ -59,6 +59,13 @@ class FontMetrics
     protected $fontFamilies;
 
     /**
+     * Fonts declared with @font-face that have not been loaded yet
+     *
+     * @var array
+     */
+    private $pendingFontFaces = [];
+
+    /**
      * @var Options
      */
     private $options;
@@ -266,6 +273,61 @@ class FontMetrics
     }
 
     /**
+     * Declares a font from an @font-face rule without loading it yet
+     *
+     * The font is registered the first time {@link getFont()} is asked for
+     * its family and subtype. A later declaration for the same family and
+     * subtype replaces an earlier one that has not been loaded yet.
+     *
+     * @param array         $style   The family, weight, and style of the font
+     * @param string[]      $sources The font URLs, in order of preference
+     * @param resource|null $context The stream context to load the font with
+     */
+    public function addFontFace(array $style, array $sources, $context = null): void
+    {
+        $family = mb_strtolower($style["family"], "UTF-8");
+        $subtype = $this->getType("{$style['weight']} {$style['style']}");
+
+        $this->pendingFontFaces[$family][$subtype] = [
+            "style" => $style,
+            "sources" => $sources,
+            "context" => $context,
+        ];
+    }
+
+    /**
+     * Registers fonts declared with {@link addFontFace()}
+     *
+     * @param string      $family  The family, in lower case
+     * @param string|null $subtype The subtype to load, or null for all
+     */
+    private function loadFontFace(string $family, ?string $subtype = null): void
+    {
+        if (!isset($this->pendingFontFaces[$family])) {
+            return;
+        }
+
+        $fontFaces = $this->pendingFontFaces[$family];
+        if ($subtype !== null) {
+            $fontFaces = isset($fontFaces[$subtype]) ? [$subtype => $fontFaces[$subtype]] : [];
+        }
+
+        foreach ($fontFaces as $key => $fontFace) {
+            unset($this->pendingFontFaces[$family][$key]);
+
+            foreach ($fontFace["sources"] as $source) {
+                if ($this->registerFont($fontFace["style"], $source, $fontFace["context"])) {
+                    break;
+                }
+            }
+        }
+
+        if ($this->pendingFontFaces[$family] === []) {
+            unset($this->pendingFontFaces[$family]);
+        }
+    }
+
+    /**
      * @param $text
      * @param $font
      * @param $size
@@ -340,14 +402,12 @@ class FontMetrics
     public function mapTextToFonts(string $text, array $fontFamilies, string $subtype = "normal", int $count = -1, bool $returnSubstring = false): array
     {
         $char_mapping = [];
-        $fonts = [];
 
-        foreach ($fontFamilies as $family) {
-            $font = $this->getFont($family, $subtype);
-            if ($font !== null) {
-                $fonts[] = $font;
-            }
-        }
+        // Fonts are resolved in order, and only once no previously resolved
+        // font supports a character. This way, fonts declared with
+        // @font-face are only loaded if text actually falls back to them
+        $fonts = [];
+        $unresolvedFamilies = array_values($fontFamilies);
 
         if (function_exists("mb_str_split")) {
             $char_array = mb_str_split($text, 1, "UTF-8");
@@ -367,6 +427,18 @@ class FontMetrics
                 if ($this->canvas->font_supports_char($font, $char)) {
                     $mapped_font = $font;
                     break;
+                }
+            }
+
+            while ($mapped_font === null && $unresolvedFamilies !== []) {
+                $font = $this->getFont(array_shift($unresolvedFamilies), $subtype);
+                if ($font === null) {
+                    continue;
+                }
+
+                $fonts[] = $font;
+                if ($this->canvas->font_supports_char($font, $char)) {
+                    $mapped_font = $font;
                 }
             }
 
@@ -479,9 +551,10 @@ class FontMetrics
 
         $subtype = strtolower($subtypeRaw);
 
-        $families = $this->getFontFamilies();
         if ($familyRaw) {
             $family = str_replace(["'", '"'], "", strtolower($familyRaw));
+            $this->loadFontFace($family, $subtype);
+            $families = $this->getFontFamilies();
 
             if (isset($families[$family][$subtype])) {
                 return $cache[$familyRaw][$subtypeRaw] = $families[$family][$subtype];
@@ -491,6 +564,12 @@ class FontMetrics
         }
 
         $fallback_families = [strtolower($this->options->getDefaultFont()), "serif"];
+        foreach ($fallback_families as $family) {
+            // Any variant of a fallback family may be picked below
+            $this->loadFontFace($family);
+        }
+
+        $families = $this->getFontFamilies();
         foreach ($fallback_families as $family) {
             if (isset($families[$family][$subtype])) {
                 return $cache[$familyRaw][$subtypeRaw] = $families[$family][$subtype];
