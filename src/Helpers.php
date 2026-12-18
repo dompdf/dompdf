@@ -842,9 +842,9 @@ class Helpers
             }
         }
 
+        $data = null;
         if ($width == null || $height == null) {
             [$data] = Helpers::getFileContent($filename, $context);
-
             if ($data !== null) {
                 if (substr($data, 0, 2) === "BM") {
                     $meta = unpack("vtype/Vfilesize/Vreserved/Voffset/Vheadersize/Vwidth/Vheight/vplanes/vbits/Vcompression/Vimagesize/Vxres/Vyres/Vcolors", $data);
@@ -895,7 +895,14 @@ class Helpers
             }
 
             // Memory in bytes
-            $bytes = $width * $height * $channels * ($bits / 8);
+            if ($type === "svg") {
+                if ($data === null) {
+                    [$data] = Helpers::getFileContent($filename, $context);
+                }
+                $bytes = strlen($data);
+            } else {
+                $bytes = $width * $height * $channels * ($bits / 8);
+            }
         }
 
         return $cache[$filename] = [$width ?? 0, $height ?? 0, $type, $typeconst, $mime, $channels ?? 4, $bits ?? 8, $bytes];
