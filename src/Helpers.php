@@ -835,6 +835,11 @@ class Helpers
             $mime = $parse_result['mime'] ?? null;
             $channels = $parse_result['channels'] ?? null;
             $bits = $parse_result['bits'] ?? null;
+
+            // normalize the mime type for BMP as getimagesize() may return image/x-bmp or image/x-ms-bmp depending on the PHP version.
+            if ($type === "bmp" && $mime !== "image/bmp") {
+                $mime = "image/bmp";
+            }
         }
 
         if ($width == null || $height == null) {
