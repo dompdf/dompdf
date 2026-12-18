@@ -811,17 +811,16 @@ class Helpers
     {
         static $cache = [];
 
+        defined('IMAGETYPE_SVG') or define('IMAGETYPE_SVG', 21);
         // Custom types
         $types = [
             IMAGETYPE_JPEG => "jpeg",
             IMAGETYPE_GIF  => "gif",
             IMAGETYPE_BMP  => "bmp",
             IMAGETYPE_PNG  => "png",
+            IMAGETYPE_SVG  => "svg",
             IMAGETYPE_WEBP => "webp"
         ];
-        if (defined('IMAGETYPE_SVG')) {
-            $types[IMAGETYPE_SVG] = "svg";
-        }
 
         if (isset($cache[$filename])) {
             return $cache[$filename];
@@ -865,6 +864,7 @@ class Helpers
                     [$width, $height] = $doc->getDimensions();
                     $width = (float) $width;
                     $height = (float) $height;
+                    $typeconst = IMAGETYPE_SVG;
                     $type = "svg";
                     if (defined('IMAGETYPE_SVG')) {
                         $typeconst = IMAGETYPE_SVG;
@@ -888,6 +888,10 @@ class Helpers
                     $channels = $channels > 0 ? $channels : 4;
                     $bits = $bits > 0 ? $bits : 8;
                     break;
+                case IMAGETYPE_SVG:
+                    $channels = 4;
+                    $bits = 32;
+                    break;
                 default:
                     $channels = $channels > 0 ? $channels : 3;
                     $bits = $bits > 0 ? $bits : 8;
@@ -895,7 +899,7 @@ class Helpers
             }
 
             // Memory in bytes
-            if ($type === "svg") {
+            if ($typeconst === IMAGETYPE_SVG) {
                 if ($data === null) {
                     [$data] = Helpers::getFileContent($filename, $context);
                 }
