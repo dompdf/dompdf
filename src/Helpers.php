@@ -873,10 +873,11 @@ class Helpers
         }
 
         if ($width !== null && $height !== null) {
-            switch ($type) {
+            switch ($typeconst) {
                 case IMAGETYPE_BMP:
                     $channels = $channels > 0 ? $channels : 4;
                     $bits = $bits > 0 ? $bits : 24;
+                    break;
                 case IMAGETYPE_PNG:
                 case IMAGETYPE_WEBP:
                     $channels = $channels > 0 ? $channels : 4;
