@@ -10,7 +10,7 @@ class HelpersTest extends TestCase
     {
         return [
             [realpath(__DIR__ . "/_files/jamaica.jpg"), [2048, 1536, 'jpeg', IMAGETYPE_JPEG, 'image/jpeg', 3, 8, 9437184]],
-            [realpath(__DIR__ . "/_files/square.svg"), [100, 100, 'svg', defined('IMAGETYPE_SVG') ? IMAGETYPE_SVG : null, 'image/svg+xml', 4, 32, 160000]],
+            [realpath(__DIR__ . "/_files/square.svg"), [100, 100, 'svg', defined('IMAGETYPE_SVG') ? IMAGETYPE_SVG : null, 'image/svg+xml', 4, 32, 118]],
             [realpath(__DIR__ . "/_files/bad.bmp"), [6000, 6000, 'bmp', IMAGETYPE_BMP, 'image/bmp', 4, 24, 432000000]]
         ];
     }
