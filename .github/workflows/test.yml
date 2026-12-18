@@ -55,6 +55,12 @@ jobs:
           php-version: ${{ matrix.php }}
           extensions: exif,json,mbstring,dom,${{ matrix.extensions }}
 
+      # PHP 7.1 uses Composer 2.2, which does not block insecure versions.
+      - name: Ignore known advisories on PHP 7.2-7.3
+        if: matrix.php == '7.2' || matrix.php == '7.3'
+        run: |
+          composer config --global audit.ignore GHSA-6c7p-58mg-f5jv GHSA-pj59-fvjc-74pp
+
       - name: Install composer dependencies
         uses: ramsey/composer-install@v3
         with:
