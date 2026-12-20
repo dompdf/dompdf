@@ -244,6 +244,22 @@ class CPDFTest extends TestCase
         $this->assertSame($expected, $canvas->font_supports_char($fontFile, $char));
     }
 
+    public function testFontSupportsCharWithoutGlyphTable(): void
+    {
+        $dompdf = new Dompdf();
+        $canvas = new CPDF("letter", "portrait", $dompdf);
+        $fontFile = $dompdf->getFontMetrics()->getFont("Helvetica");
+        $this->assertTrue($canvas->font_supports_char($fontFile, "A"));
+
+        $pdf = $canvas->get_cpdf();
+        unset($pdf->fonts[$fontFile]["C"]);
+        $this->assertFalse($canvas->font_supports_char($fontFile, "A"));
+        $this->assertTrue($canvas->font_supports_char($fontFile, ""));
+
+        $pdf->fonts[$fontFile]["C"] = false;
+        $this->assertFalse($canvas->font_supports_char($fontFile, "A"));
+    }
+
     public function testGetXmpMetadata(): void
     {
         $dompdf = new Dompdf();
