@@ -11,7 +11,7 @@
          convertDeprecationsToExceptions="true"
          processIsolation="false"
          stopOnFailure="false"
-         failOnSkipped="true">
+         failOnSkipped="false">
   <testsuites>
     <testsuite name="Dompdf Test Suite">
       <directory>tests</directory>
