@@ -6033,6 +6033,126 @@ EOT;
     }
 
     /**
+     * Whether a PNG has a tRNS chunk, which holds the transparency of an image
+     * without an alpha channel
+     *
+     * @param string $file
+     *
+     * @return bool
+     */
+    private function hasPngTransparencyChunk(string $file): bool
+    {
+        $data = (string) @file_get_contents($file);
+        $size = mb_strlen($data, "8bit");
+
+        for ($p = 8; $p + 12 <= $size; $p += $this->getBytes($data, $p, 4) + 12) {
+            $type = mb_substr($data, $p + 4, 4, "8bit");
+            if ($type === "tRNS") {
+                return true;
+            }
+            // The chunk has to come before the image data
+            if ($type === "IDAT") {
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Split a PNG with an alpha channel into a grayscale PNG of the alpha and a
+     * PNG of the color
+     *
+     * The filters of a PNG only relate a byte to those of the same channel. The
+     * channels can therefore be separated while still filtered, which is much
+     * faster than going through the pixels.
+     *
+     * @param string $data The contents of the PNG file
+     *
+     * @return string[]|null The alpha and the color, or null if the image is not
+     *                       a PNG with 8 bits per channel and an alpha channel,
+     *                       is interlaced, or is damaged
+     */
+    private function splitPngAlpha(string $data): ?array
+    {
+        $signature = "\x89PNG\r\n\x1a\n";
+        $size = mb_strlen($data, "8bit");
+
+        if (!$this->compressionReady
+            || $size < 33
+            || mb_substr($data, 0, 16, "8bit") !== "$signature\0\0\0\x0DIHDR"
+        ) {
+            return null;
+        }
+
+        $header = unpack("Nwidth/Nheight/Cdepth/Ctype/Ccompression/Cfilter/Cinterlace", mb_substr($data, 16, 13, "8bit"));
+        $width = $header["width"];
+        $height = $header["height"];
+
+        if ($width === 0
+            || $height === 0
+            || $header["depth"] !== 8
+            || !in_array($header["type"], [4, 6], true)
+            || $header["compression"] !== 0
+            || $header["filter"] !== 0
+            || $header["interlace"] !== 0
+        ) {
+            return null;
+        }
+
+        $compressed = "";
+        for ($p = 33; $p + 12 <= $size; $p += $length + 12) {
+            $length = $this->getBytes($data, $p, 4);
+            if (mb_substr($data, $p + 4, 4, "8bit") === "IDAT") {
+                $compressed .= mb_substr($data, $p + 8, $length, "8bit");
+            }
+        }
+        unset($data);
+
+        // Each row is the type of its filter, followed by its pixels
+        $colors = $header["type"] === 6 ? 3 : 1;
+        $row_length = $width * ($colors + 1);
+        $expected_length = ($row_length + 1) * $height;
+        $rows = @gzuncompress($compressed, $expected_length);
+        unset($compressed);
+
+        if ($rows === false || mb_strlen($rows, "8bit") !== $expected_length) {
+            return null;
+        }
+
+        $alpha = "";
+        $plain = "";
+        for ($p = 0; $p < $expected_length; $p += $row_length + 1) {
+            $filter = $rows[$p];
+            $row = mb_substr($rows, $p + 1, $row_length, "8bit");
+            $alpha .= $filter . preg_replace("/.{{$colors}}(.)/s", '$1', $row);
+            $plain .= $filter . preg_replace("/(.{{$colors}})./s", '$1', $row);
+        }
+        unset($rows);
+
+        if (mb_strlen($alpha, "8bit") !== ($width + 1) * $height
+            || mb_strlen($plain, "8bit") !== ($width * $colors + 1) * $height
+        ) {
+            return null;
+        }
+
+        $png = static function (int $type, string $rows) use ($signature, $width, $height): string {
+            $png = $signature;
+            $chunks = [
+                "IHDR" => pack("NNCCCCC", $width, $height, 8, $type, 0, 0, 0),
+                "IDAT" => gzcompress($rows, 6),
+                "IEND" => ""
+            ];
+            foreach ($chunks as $name => $content) {
+                $png .= pack("N", mb_strlen($content, "8bit")) . $name . $content . pack("N", crc32($name . $content));
+            }
+            return $png;
+        };
+
+        return [$png(0, $alpha), $png($colors === 3 ? 2 : 0, $plain)];
+    }
+
+    /**
      * @param $file
      * @param $x
      * @param $y
@@ -6042,6 +6162,19 @@ EOT;
      */
     protected function addImagePngAlpha($file, $x, $y, $w, $h, $byte)
     {
+        $split = $this->splitPngAlpha((string) @file_get_contents($file));
+
+        if ($split !== null) {
+            [$alpha, $plain] = $split;
+            unset($split);
+            $alpha_name = "$file#alpha";
+            $plain_name = "$file#plain";
+            $this->imageAlphaList[$file] = [$alpha_name, $plain_name];
+            $this->addPngFromBuf($alpha, $alpha_name, $x, $y, $w, $h, true);
+            $this->addPngFromBuf($plain, $plain_name, $x, $y, $w, $h, false, true);
+            return;
+        }
+
         // generate images
         $img = @imagecreatefrompng($file);
 
@@ -6282,7 +6415,8 @@ EOT;
             // 3 => indexed
             // 4 => greyscale with alpha
             // 6 => fullcolor with alpha
-            $is_alpha = in_array($color_type, [4, 6]) || ($color_type == 3 && $bit_depth != 4);
+            $is_alpha = in_array($color_type, [4, 6])
+                || ($color_type == 3 && $bit_depth != 4 && $this->hasPngTransparencyChunk($file));
 
             if ($is_alpha) { // exclude grayscale alpha
                 $this->addImagePngAlpha($file, $x, $y, $w, $h, $color_type);
