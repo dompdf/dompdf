@@ -110,7 +110,7 @@ class ListBullet extends AbstractRenderer
                 break;
 
             case "lower-greek":
-                $text = Helpers::unichr($n + 944);
+                $text = Helpers::dec2greek($n);
                 break;
         }
 
