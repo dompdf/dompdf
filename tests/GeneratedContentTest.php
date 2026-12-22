@@ -37,6 +37,42 @@ HTML
                     "div" => ["1-2-3-"]
                 ]
             ],
+            "alphabetic counters" => [
+                <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+div::before {
+    content: counter(c, lower-alpha) " " counter(c, upper-latin) " " counter(c, lower-greek) " " counter(c, upper-greek);
+}
+</style>
+</head>
+<body>
+    <div style="counter-reset: c 0"></div>
+    <div style="counter-reset: c 1"></div>
+    <div style="counter-reset: c 18"></div>
+    <div style="counter-reset: c 24"></div>
+    <div style="counter-reset: c 26"></div>
+    <div style="counter-reset: c 27"></div>
+    <div style="counter-reset: c 703"></div>
+</body>
+</html>
+HTML
+,
+                [
+                    "div" => [
+                        "0 0 0 0",
+                        "a A α Α",
+                        "r R σ Σ",
+                        "x X ω Ω",
+                        "z Z αβ ΑΒ",
+                        "aa AA αγ ΑΓ",
+                        "aaa AAA αεη ΑΕΗ"
+                    ]
+                ]
+            ],
             "nested counters" => [
                 <<<HTML
 <!DOCTYPE html>

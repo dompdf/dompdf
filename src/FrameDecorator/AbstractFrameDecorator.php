@@ -941,17 +941,17 @@ abstract class AbstractFrameDecorator extends Frame
 
             case "lower-latin":
             case "lower-alpha":
-                return chr((($value - 1) % 26) + ord('a'));
+                return Helpers::dec2base26($value);
 
             case "upper-latin":
             case "upper-alpha":
-                return chr((($value - 1) % 26) + ord('A'));
+                return strtoupper(Helpers::dec2base26($value));
 
             case "lower-greek":
-                return Helpers::unichr($value + 944);
+                return Helpers::dec2greek($value);
 
             case "upper-greek":
-                return Helpers::unichr($value + 912);
+                return Helpers::dec2greek($value, true);
         }
     }
 
