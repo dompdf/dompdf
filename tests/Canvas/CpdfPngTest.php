@@ -64,14 +64,12 @@ class CpdfPngTest extends TestCase
             $this->markTestSkipped("The GD extension is required.");
         }
 
-        $source = imagecreatetruecolor(4, 4);
+        // Not converted to a palette afterwards, as GD may merge the two colors then
+        $source = $palette ? imagecreate(4, 4) : imagecreatetruecolor(4, 4);
         imagealphablending($source, false);
         imagesavealpha($source, true);
         imagefill($source, 0, 0, imagecolorallocatealpha($source, 200, 100, 50, 0));
         imagesetpixel($source, 3, 3, imagecolorallocatealpha($source, 200, 100, 50, $alpha));
-        if ($palette) {
-            imagetruecolortopalette($source, false, 256);
-        }
 
         $path = tempnam(sys_get_temp_dir(), "dompdf-mask-");
         try {
