@@ -6033,6 +6033,39 @@ EOT;
     }
 
     /**
+     * Whether no pixel of a GD image is transparent, even partially
+     *
+     * @param \GdImage|resource $img
+     * @return bool
+     */
+    private function isOpaqueImage($img): bool
+    {
+        if (!imageistruecolor($img)) {
+            $colors = imagecolorstotal($img);
+            for ($c = 0; $c < $colors; ++$c) {
+                if (imagecolorsforindex($img, $c)["alpha"] !== 0) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        $width = imagesx($img);
+        $height = imagesy($img);
+        for ($y = 0; $y < $height; ++$y) {
+            for ($x = 0; $x < $width; ++$x) {
+                // The alpha is in the bits above the 24 of the color
+                if (imagecolorat($img, $x, $y) > 0xFFFFFF) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * @param $file
      * @param $x
      * @param $y
@@ -6046,6 +6079,20 @@ EOT;
         $img = @imagecreatefrompng($file);
 
         if ($img === false) {
+            return;
+        }
+
+        // The format allows for transparency, but the image may not use it:
+        // without a mask there is no need to split it, which is slow
+        if ($this->isOpaqueImage($img)) {
+            if (!imageistruecolor($img)) {
+                imagepalettetotruecolor($img);
+            }
+
+            $this->addImagePng($img, $file, $x, $y, $w, $h);
+            if (PHP_MAJOR_VERSION < 8) {
+                imagedestroy($img);
+            }
             return;
         }
 

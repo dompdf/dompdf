@@ -3,6 +3,7 @@ namespace Dompdf\Tests\Canvas;
 
 use Dompdf\Cpdf;
 use Dompdf\Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class CpdfPngTest extends TestCase
 {
@@ -18,7 +19,7 @@ class CpdfPngTest extends TestCase
         imagealphablending($source, false);
         imagesavealpha($source, true);
         foreach ($colours as $x => [$r, $g, $b]) {
-            imagesetpixel($source, $x, 0, imagecolorallocatealpha($source, $r, $g, $b, 0));
+            imagesetpixel($source, $x, 0, imagecolorallocatealpha($source, $r, $g, $b, 64));
         }
 
         $path = tempnam(sys_get_temp_dir(), "dompdf-rgb-");
@@ -51,5 +52,55 @@ class CpdfPngTest extends TestCase
                 imagedestroy($embedded);
             }
         }
+    }
+
+    /**
+     * @dataProvider maskProvider
+     */
+    #[DataProvider("maskProvider")]
+    public function testMaskIsOnlyAddedForTransparentPixels(bool $palette, int $alpha, int $expectedImages): void
+    {
+        if (!extension_loaded("gd")) {
+            $this->markTestSkipped("The GD extension is required.");
+        }
+
+        $source = imagecreatetruecolor(4, 4);
+        imagealphablending($source, false);
+        imagesavealpha($source, true);
+        imagefill($source, 0, 0, imagecolorallocatealpha($source, 200, 100, 50, 0));
+        imagesetpixel($source, 3, 3, imagecolorallocatealpha($source, 200, 100, 50, $alpha));
+        if ($palette) {
+            imagetruecolortopalette($source, false, 256);
+        }
+
+        $path = tempnam(sys_get_temp_dir(), "dompdf-mask-");
+        try {
+            imagepng($source, $path);
+            $pdf = new Cpdf();
+            $pdf->addPngFromFile($path, 0, 0, 4, 4);
+            // The second use comes from the image cache
+            $pdf->addPngFromFile($path, 10, 10, 4, 4);
+
+            $images = array_filter($pdf->objects, static function ($object) {
+                return $object["t"] === "image";
+            });
+            $masked = array_filter($images, static function ($object) {
+                return isset($object["info"]["SMask"]);
+            });
+            $this->assertCount($expectedImages, $images);
+            $this->assertCount($expectedImages - 1, $masked);
+        } finally {
+            unlink($path);
+        }
+    }
+
+    public static function maskProvider(): array
+    {
+        return [
+            "opaque truecolor" => [false, 0, 1],
+            "opaque palette" => [true, 0, 1],
+            "one translucent pixel" => [false, 64, 2],
+            "one translucent palette color" => [true, 64, 2],
+        ];
     }
 }
