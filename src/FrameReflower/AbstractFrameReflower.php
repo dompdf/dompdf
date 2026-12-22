@@ -19,6 +19,7 @@ use Dompdf\Frame;
 use Dompdf\Frame\Factory;
 use Dompdf\FrameDecorator\AbstractFrameDecorator;
 use Dompdf\FrameDecorator\Block;
+use Dompdf\Helpers;
 
 /**
  * Base reflower class
@@ -380,9 +381,48 @@ abstract class AbstractFrameReflower
         $style = $this->_frame->get_style();
         $max_height = $style->max_height;
 
-        return $max_height !== "none"
-            ? $style->length_in_pt($style->max_height, $cbh ?? INF)
-            : INF;
+        if ($max_height === "none") {
+            return INF;
+        }
+
+        // The passed height is only the space left on the page when the
+        // containing block takes its height from its content
+        if (Helpers::is_percent($max_height)
+            && ($cbh === null || $this->has_auto_height_containing_block())
+        ) {
+            return INF;
+        }
+
+        return $style->length_in_pt($max_height, $cbh ?? 0);
+    }
+
+    /**
+     * Whether the height of the containing block depends on its content.
+     *
+     * Percentages in the body are resolved against the page, so `html` and
+     * `body` are not considered here.
+     *
+     * @return bool
+     */
+    private function has_auto_height_containing_block(): bool
+    {
+        if ($this->_frame->is_absolute()) {
+            return false;
+        }
+
+        $parent = $this->_frame->find_block_parent();
+
+        if ($parent === null || in_array($parent->get_node()->nodeName, ["html", "body"], true)) {
+            return false;
+        }
+
+        $style = $parent->get_style();
+
+        if ($parent->is_absolute() && $style->top !== "auto" && $style->bottom !== "auto") {
+            return false;
+        }
+
+        return $style->height === "auto";
     }
 
     /**

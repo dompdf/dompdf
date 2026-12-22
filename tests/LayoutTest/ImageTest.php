@@ -137,6 +137,103 @@ HTML
                 100 * $dpiFactor,
                 450 * $dpiFactor
             ],
+            "percentage max-height auto-height parent" => [
+                <<<HTML
+<div style="height: 270pt;"></div>
+<div>
+    <img src="$filepath" style="max-width: 50%; max-height: 100%;">
+</div>
+HTML
+,
+                200.0,
+                150.0
+            ],
+            "percentage max-height inline parent" => [
+                <<<HTML
+<div style="height: 270pt;"></div>
+<div>
+    <span><img src="$filepath" style="max-width: 50%; max-height: 100%;"></span>
+</div>
+HTML
+,
+                200.0,
+                150.0
+            ],
+            "percentage max-height auto-height table cell" => [
+                <<<HTML
+<div style="height: 270pt;"></div>
+<div>
+    <table style="width: 50%; border-collapse: collapse;">
+        <tr>
+            <td style="padding: 0;">
+                <img src="$filepath" style="max-width: 100%; max-height: 100%;">
+            </td>
+        </tr>
+    </table>
+</div>
+HTML
+,
+                200.0,
+                150.0
+            ],
+            "zero percentage max-height auto-height parent" => [
+                <<<HTML
+<div>
+    <img src="$filepath" style="max-width: 50%; max-height: 0%;">
+</div>
+HTML
+,
+                200.0,
+                150.0
+            ],
+            "calc percentage max-height auto-height parent" => [
+                <<<HTML
+<div>
+    <img src="$filepath" style="max-width: 50%; max-height: calc(20pt + 0%);">
+</div>
+HTML
+,
+                200.0,
+                150.0
+            ],
+            "percentage max-height fixed-height parent" => [
+                <<<HTML
+<div style="height: 120pt;">
+    <img src="$filepath" style="max-width: 100%; max-height: 50%;">
+</div>
+HTML
+,
+                80.0,
+                60.0
+            ],
+            "percentage max-height percentage-height parent" => [
+                <<<HTML
+<div style="height: 50%;">
+    <img src="$filepath" style="max-width: 100%; max-height: 100%;">
+</div>
+HTML
+,
+                200.0,
+                150.0
+            ],
+            "percentage max-height absolute parent" => [
+                <<<HTML
+<div style="position: absolute; top: 0; bottom: 0; left: 0; right: 0;">
+    <img src="$filepath" style="max-width: 100%; max-height: 50%;">
+</div>
+HTML
+,
+                200.0,
+                150.0
+            ],
+            "percentage max-height page" => [
+                <<<HTML
+<img src="$filepath" style="max-width: 100%; max-height: 50%;">
+HTML
+,
+                200.0,
+                150.0
+            ],
             "in table" => [
                 <<<HTML
 <table style="width: 20%; border-collapse: collapse;">
