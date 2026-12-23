@@ -1080,8 +1080,10 @@ class Helpers
     /**
      * Gets the content of the file at the specified path using one of
      * the following methods, in preferential order:
-     *  - file_get_contents: if allow_url_fopen is true or the file is local
-     *  - curl: if allow_url_fopen is false and curl is available
+     *  - file_get_contents: if the file is local
+     *  - curl: if the file is remote (http/https) and curl is available
+     *  - file_get_contents: if the file is remote, curl is not usable, and
+     *    allow_url_fopen is true
      *
      * @param string $uri
      * @param resource $context
