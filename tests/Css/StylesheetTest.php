@@ -176,4 +176,48 @@ CSS
 
         $this->assertSame("none", $resolved);
     }
+
+    public static function pageMarginBoxProvider(): array
+    {
+        return [
+            "followed by an at-rule" => [
+                '@page { margin: 40px; @bottom-center { content: counter(page); } }
+                @media screen { p { color: green; } }'
+            ],
+            "followed by a declaration" => [
+                '@page { @top-center { content: "T"; } margin: 40px; }
+                p { color: green; }'
+            ],
+            "several margin boxes" => [
+                '@page { @top-left { content: "L"; } @top-right { content: "R"; } margin: 40px; }
+                p { color: green; }'
+            ],
+            "missing closing brace" => [
+                '@page { margin: 40px; @top-center { content: "T"; }
+                p { color: green; }
+                @media screen { a { color: red; } }'
+            ],
+            "nested in a media rule" => [
+                '@media screen { @page { @top-center { content: "T"; } margin: 40px; } }
+                p { color: green; }'
+            ],
+        ];
+    }
+
+    /**
+     * Margin boxes are not supported, but must not affect the rest of the
+     * stylesheet.
+     *
+     * @dataProvider pageMarginBoxProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('pageMarginBoxProvider')]
+    public function testPageMarginBoxIsSkipped(string $css): void
+    {
+        $dompdf = new Dompdf();
+        $sheet = new Stylesheet($dompdf);
+        $sheet->load_css($css);
+
+        $this->assertSame("40px", $sheet->get_page_styles()["base"]->get_specified("margin_top"));
+        $this->assertArrayHasKey("p", $sheet->get_styles());
+    }
 }
