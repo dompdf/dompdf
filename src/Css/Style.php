@@ -1422,7 +1422,7 @@ class Style
             $value);
 
         array_pop($this->_var_stack);
-        return $value ?: null;
+        return $value === "" ? null : $value;
     }
 
     /**
