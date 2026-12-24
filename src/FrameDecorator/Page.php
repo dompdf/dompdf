@@ -152,9 +152,42 @@ class Page extends AbstractFrameDecorator
     }
 
     /**
+     * Whether $frame is collapsible white space with no rendered content after
+     * it in the whole document.
+     *
+     * @param Frame $frame
+     * @return bool
+     */
+    protected function is_trailing_white_space(Frame $frame): bool
+    {
+        if (!$frame->is_text_node()
+            || trim($frame->get_node()->nodeValue) !== ""
+            || in_array($frame->get_style()->white_space, ["pre", "pre-wrap", "pre-line"], true)
+        ) {
+            return false;
+        }
+
+        // Look for content after the frame and after each of its ancestors
+        do {
+            $next = $frame;
+
+            while ($next = $next->get_next_sibling()) {
+                if ($next->get_style()->display !== "none"
+                    && (!$next->is_text_node() || trim($next->get_node()->nodeValue) !== "")
+                ) {
+                    return false;
+                }
+            }
+        } while ($frame = $frame->get_parent());
+
+        return true;
+    }
+
+    /**
      * Check if a forced page break is required before $frame.  This uses the
      * frame's page_break_before property as well as the preceding frame's
-     * page_break_after property.
+     * page_break_after property. White space at the end of the document never
+     * forces a page break.
      *
      * @link http://www.w3.org/TR/CSS21/page.html#forced
      *
@@ -179,6 +212,11 @@ class Page extends AbstractFrameDecorator
             if ($p->get_style()->position === "fixed") {
                 return false;
             }
+        }
+
+        // Trailing white space has no content to put on a new page
+        if ($this->is_trailing_white_space($frame)) {
+            return false;
         }
 
         $page_breaks = ["always", "left", "right"];

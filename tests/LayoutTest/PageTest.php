@@ -278,6 +278,102 @@ HTML
                 2,
                 ["p" => 1, "c" => 2]
             ],
+            "white space at the end does not force a page" => [
+                <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    @page {
+        size: 400pt 400pt;
+        margin: 0;
+    }
+
+    .a, .b {
+        height: 100pt;
+    }
+
+    .a {
+        page-break-after: always;
+    }
+</style>
+</head>
+<body>
+<div class="a"></div>
+<script></script>
+</body>
+</html>
+HTML
+,
+                1,
+                ["a" => 1]
+            ],
+            "white space at the end of a wrapper does not force a page" => [
+                <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    @page {
+        size: 400pt 400pt;
+        margin: 0;
+    }
+
+    .a, .b {
+        height: 100pt;
+    }
+
+    .a {
+        page-break-after: always;
+    }
+</style>
+</head>
+<body>
+<div>
+    <div class="a"></div>
+</div>
+</body>
+</html>
+HTML
+,
+                1,
+                ["a" => 1]
+            ],
+            "white space at the end of a wrapper before more content" => [
+                <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    @page {
+        size: 400pt 400pt;
+        margin: 0;
+    }
+
+    .a, .b {
+        height: 100pt;
+    }
+
+    .a {
+        page-break-after: always;
+    }
+</style>
+</head>
+<body>
+<div>
+    <div class="a"></div>
+</div>
+<div class="b"></div>
+</body>
+</html>
+HTML
+,
+                2,
+                ["a" => 1, "b" => 2]
+            ],
         ];
     }
 
