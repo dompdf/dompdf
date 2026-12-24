@@ -6,6 +6,7 @@
  */
 namespace Dompdf\FrameDecorator;
 
+use Dompdf\Css\Style;
 use Dompdf\Dompdf;
 use Dompdf\Exception;
 use Dompdf\Helpers;
@@ -27,6 +28,13 @@ class Page extends AbstractFrameDecorator
      * @var float
      */
     protected $bottom_page_edge;
+
+    /**
+     * The height of the page area of the next page.
+     *
+     * @var float
+     */
+    protected $next_page_height;
 
     /**
      * Flag indicating page is full.
@@ -103,6 +111,21 @@ class Page extends AbstractFrameDecorator
         $margin_bottom = (float) $style->length_in_pt($style->margin_bottom, $cbh);
 
         $this->bottom_page_edge = $cbh - $margin_bottom;
+    }
+
+    /**
+     * Calculate the height of the page area of the next page.
+     *
+     * @param Style $style The style of the next page.
+     */
+    public function calculate_next_page_height(Style $style): void
+    {
+        [, , , $cbh] = $this->get_containing_block();
+
+        $this->next_page_height = $cbh - (float) $style->length_in_pt([
+            $style->margin_top,
+            $style->margin_bottom
+        ], $cbh);
     }
 
     /**
@@ -567,6 +590,62 @@ class Page extends AbstractFrameDecorator
     }
 
     /**
+     * Whether there is any content before $frame on the current page.
+     * Absolutely positioned frames do not count, as they take up no space.
+     *
+     * @param Frame $frame
+     * @return bool
+     */
+    protected function is_preceded_by_content(Frame $frame): bool
+    {
+        while ($frame && $frame->get_parent() !== $this) {
+            $prev = $frame;
+
+            while ($prev = $prev->get_prev_sibling()) {
+                if ($prev->is_absolute()
+                    || $prev->get_style()->display === "none"
+                    || $prev->get_node()->nodeName === "bullet"
+                ) {
+                    continue;
+                }
+
+                if (!$prev->is_text_node()
+                    || trim($prev->get_node()->nodeValue) !== ""
+                    || in_array($prev->get_style()->white_space, ["pre", "pre-wrap", "pre-line"], true)
+                ) {
+                    return true;
+                }
+            }
+
+            $frame = $frame->get_parent();
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether a page break before $frame would only leave a blank page behind.
+     * This is the case if there is nothing before it and the content does not
+     * fit on the next page either.
+     *
+     * @param Frame $frame
+     * @param float $content_bottom The bottom edge of the content that has to fit.
+     * @return bool
+     */
+    protected function leaves_blank_page(Frame $frame, float $content_bottom): bool
+    {
+        // The top margin is dropped after a break
+        $style = $frame->get_style();
+        $top = (float) $frame->get_position("y") + (float) $style->length_in_pt(
+            $style->margin_top,
+            $frame->get_containing_block("w")
+        );
+
+        return Helpers::lengthGreater($content_bottom - $top, $this->next_page_height)
+            && !$this->is_preceded_by_content($frame);
+    }
+
+    /**
      * Check if $frame will fit on the page.  If the frame does not fit,
      * the frame tree is modified so that a page break occurs in the
      * correct location.
@@ -614,7 +693,8 @@ class Page extends AbstractFrameDecorator
         );
 
         // Determine the frame's maximum y value
-        $max_y = (float)$frame->get_position("y") + $margin_height - $margin_bottom;
+        $content_bottom = (float)$frame->get_position("y") + $margin_height - $margin_bottom;
+        $max_y = $content_bottom;
 
         // The bottom border & padding of a parent only apply to the last
         // fragment of the parent (box-decoration-break: slice, CSS
@@ -666,7 +746,7 @@ class Page extends AbstractFrameDecorator
 
             if ($iter->_already_pushed) {
                 $pushed_flg = true;
-            } elseif ($this->_page_break_allowed($iter)) {
+            } elseif ($this->_page_break_allowed($iter) && !$this->leaves_blank_page($iter, $content_bottom)) {
                 Helpers::dompdf_debug("page-break", "break allowed, splitting.");
                 $iter->split(null, true);
                 $this->_page_full = true;
@@ -680,7 +760,8 @@ class Page extends AbstractFrameDecorator
             if (!$flg && $next = $iter->get_last_child()) {
                 Helpers::dompdf_debug("page-break", "following last child.");
 
-                if ($next->is_table()) {
+                // If $frame itself is a table, it is not counted yet
+                if ($next->is_table() || ($iter === $frame && $iter->is_table())) {
                     $this->_in_table++;
                 }
 
@@ -734,22 +815,27 @@ class Page extends AbstractFrameDecorator
         // No valid page break found.  Just break at $frame.
         Helpers::dompdf_debug("page-break", "no valid break found, just splitting.");
 
+        $iter = $frame;
+
         // If we are in a table, backtrack to the nearest top-level table row
         if ($this->_in_table) {
-            $iter = $frame;
             while ($iter && $iter->get_style()->display !== "table-row" && $iter->get_style()->display !== 'table-row-group' && $iter->_already_pushed === false) {
                 $iter = $iter->get_parent();
             }
 
-            if ($iter) {
-                $iter->split(null, true);
-                $iter->_already_pushed = true;
-            } else {
+            if (!$iter) {
                 return false;
             }
-        } else {
-            $frame->split(null, true);
         }
+
+        if ($this->leaves_blank_page($iter, $content_bottom)) {
+            Helpers::dompdf_debug("page-break", "break would leave a blank page.");
+
+            return false;
+        }
+
+        $iter->split(null, true);
+        $iter->_already_pushed = true;
 
         $this->_page_full = true;
         $frame->_already_pushed = true;
