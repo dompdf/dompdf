@@ -219,8 +219,22 @@ class FontMetrics
             }
         }
 
-        [$remoteFileContent, $http_response_header] = @Helpers::getFileContent($remoteFile, $context);
+        // With a size limit, read at most one byte more than allowed: enough
+        // to tell an oversized font from one that fits, without downloading
+        // all of it
+        $sizeLimit = $this->options->getFontByteSizeLimit();
+        if ($sizeLimit > 0) {
+            [$remoteFileContent] = @Helpers::getFileContent($remoteFile, $context, 0, $sizeLimit + 1);
+        } else {
+            [$remoteFileContent] = @Helpers::getFileContent($remoteFile, $context);
+        }
+
         if ($remoteFileContent === null) {
+            return false;
+        }
+
+        if ($sizeLimit > 0 && strlen($remoteFileContent) > $sizeLimit) {
+            Helpers::record_warnings(E_USER_WARNING, "Error loading $remoteFile: the font exceeds the size limit of $sizeLimit bytes.", __FILE__, __LINE__);
             return false;
         }
 
