@@ -347,6 +347,10 @@ class ShorthandTest extends TestCase
             ["normal normal small-caps 100.01% serif, sans-serif", "normal", "small-caps", 400, "100.01%", "normal", "serif,sans-serif"],
             ["normal normal normal xx-small/normal monospace", "normal", "normal", 400, "xx-small", "normal", "monospace"],
             ["1 0 serif", "normal", "normal", "1", "0", "normal", "serif"],
+            ["16px DejaVu Sans Mono", "normal", "normal", 400, "16px", "normal", "dejavu sans mono"],
+            ["bold 12pt/14pt Times  New\n\tRoman , 'Courier  New', serif", "normal", "normal", "bold", "12pt", "14pt", "times new roman,'courier  new',serif"],
+            ["16px 04b_03", "normal", "normal", 400, "16px", "normal", "04b_03"],
+            ["16px/1.2 3270-medium, 8-bit, serif", "normal", "normal", 400, "16px", "1.2", "3270-medium,8-bit,serif"],
 
             // TODO: Calc for font size and line height
             // ["italic 700 calc(1rem + 0.5pt)/calc(10/3) sans-serif", "italic", "normal", "700", "calc(1rem + 0.5pt)", "calc(10/3)", "sans-serif"],
