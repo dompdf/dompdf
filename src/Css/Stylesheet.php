@@ -1718,6 +1718,12 @@ EOL;
             "style" => $descriptors->font_style,
         ];
 
+        if ($this->_dompdf->getOptions()->isFontFaceLazyLoadingEnabled()) {
+            $sources = array_column($valid_sources, "path");
+            $this->fontMetrics->addFontFace($style, $sources, $this->_dompdf->getHttpContext());
+            return;
+        }
+
         foreach ($valid_sources as $valid_source) {
             if ($this->fontMetrics->registerFont($style, $valid_source["path"], $this->_dompdf->getHttpContext())) {
                 break;
