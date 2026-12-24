@@ -278,6 +278,113 @@ HTML
                 2,
                 ["p" => 1, "c" => 2]
             ],
+            "forced break before the first element" => [
+                <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    @page {
+        size: 400pt 400pt;
+        margin: 0;
+    }
+
+    .break {
+        page-break-before: always;
+    }
+
+    .fixed {
+        position: fixed;
+    }
+
+    .cover {
+        position: absolute;
+    }
+</style>
+</head>
+<body>
+<div class="fixed">Header</div>
+<div class="break"><p class="a">A</p></div>
+<div class="break"><p class="b">B</p></div>
+</body>
+</html>
+HTML
+,
+                2,
+                ["a" => 1, "b" => 2]
+            ],
+            "nested forced breaks at the start of a page" => [
+                <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    @page {
+        size: 400pt 400pt;
+        margin: 0;
+    }
+
+    .break {
+        page-break-before: always;
+    }
+
+    .fixed {
+        position: fixed;
+    }
+
+    .cover {
+        position: absolute;
+    }
+</style>
+</head>
+<body>
+<section><h1 class="break"><b class="a">A</b></h1></section>
+<section class="break"><h1 class="break"><b class="b">B</b></h1></section>
+<table><tr class="break"><td class="c">C</td></tr></table>
+</body>
+</html>
+HTML
+,
+                3,
+                ["a" => 1, "b" => 2, "c" => 3]
+            ],
+            "forced break after an absolutely positioned cover" => [
+                <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    @page {
+        size: 400pt 400pt;
+        margin: 0;
+    }
+
+    .break {
+        page-break-before: always;
+    }
+
+    .fixed {
+        position: fixed;
+    }
+
+    .cover {
+        position: absolute;
+    }
+</style>
+</head>
+<body>
+<div class="cover">Cover</div>
+<div class="break"><p class="a">A</p></div>
+</body>
+</html>
+HTML
+,
+                2,
+                ["cover" => 1, "a" => 2]
+            ],
         ];
     }
 
