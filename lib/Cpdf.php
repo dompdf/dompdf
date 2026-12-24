@@ -4397,16 +4397,17 @@ EOT;
         }
 
         if (!$incomplete) {
-            if ($fill) {
+            // Emit a single path-painting operator. Emitting 'f' followed
+            // by 's'/'S' is invalid: after 'f' the path object is finished
+            // and a second painting operator is not allowed in that state
+            // (ISO 32000-2 Figure 9), which strict validators reject.
+            // 'b'/'B' close (for 'b'), fill and stroke in one operator.
+            if ($fill && $stroke) {
+                $this->addContent($close ? ' b' : ' B');
+            } elseif ($fill) {
                 $this->addContent(' f');
-            }
-
-            if ($stroke) {
-                if ($close) {
-                    $this->addContent(' s'); // small 's' signifies closing the path as well
-                } else {
-                    $this->addContent(' S');
-                }
+            } elseif ($stroke) {
+                $this->addContent($close ? ' s' : ' S');
             }
         }
 
