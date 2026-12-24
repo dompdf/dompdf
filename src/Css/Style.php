@@ -1408,6 +1408,7 @@ class Style
 
         // Split property name and an optional fallback value.
         [$custom_prop, $fallback] = explode(',', $variable, 2) + ['', ''];
+        $custom_prop = trim($custom_prop);
         $fallback = trim($fallback);
 
         // Try to retrieve the custom property value, or use the fallback value
@@ -1733,7 +1734,7 @@ class Style
                     return \array_key_exists($key, $this->_props_specified);
                 }, ARRAY_FILTER_USE_KEY); // copy existing props filtered by those set explicitly before parsing vars
                 foreach ($specified_props as $specified_prop => $specified_value) {
-                    if (!$this->is_custom_property($specified_prop) || strpos($specified_value, "var($prop") !== false) {
+                    if (!$this->is_custom_property($specified_prop) || preg_match("/var\(\s*" . preg_quote($prop, "/") . "/", $specified_value)) {
                         $this->set_prop($specified_prop, $specified_value, isset($this->_important_props[$specified_prop]), true);
                         if (isset(self::$_props_shorthand[$specified_prop])) {
                             foreach (self::$_props_shorthand[$specified_prop] as $sub_prop) {
