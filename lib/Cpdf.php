@@ -4233,7 +4233,7 @@ EOT;
      */
     function filledEllipse($x0, $y0, $r1, $r2 = 0, $angle = 0, $nSeg = 8, $astart = 0, $afinish = 360)
     {
-        $this->ellipse($x0, $y0, $r1, $r2, $angle, $nSeg, $astart, $afinish, true, true);
+        $this->ellipse($x0, $y0, $r1, $r2, $angle, $nSeg, $astart, $afinish, true, true, false);
     }
 
     /**
@@ -4397,11 +4397,11 @@ EOT;
         }
 
         if (!$incomplete) {
-            if ($fill) {
+            if ($fill && $stroke) {
+                $this->addContent($close ? ' b' : ' B');
+            } elseif ($fill) {
                 $this->addContent(' f');
-            }
-
-            if ($stroke) {
+            } elseif ($stroke) {
                 if ($close) {
                     $this->addContent(' s'); // small 's' signifies closing the path as well
                 } else {

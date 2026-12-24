@@ -576,7 +576,7 @@ class CPDF implements Canvas
             $this->_set_line_style($width, "round", "round", $style);
         }
 
-        $this->_pdf->ellipse($x, $this->y($y), $r, 0, 0, 8, 0, 360, 1, $fill);
+        $this->_pdf->ellipse($x, $this->y($y), $r, 0, 0, 8, 0, 360, true, $fill, !$fill);
 
         $this->_set_fill_transparency("Normal", $this->_current_opacity);
         $this->_set_line_transparency("Normal", $this->_current_opacity);
