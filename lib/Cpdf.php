@@ -6348,10 +6348,17 @@ EOT;
         }
         $doc->loadFile($file);
         $dimensions = $doc->getDimensions();
+        $width = (float) $dimensions["width"];
+        $height = (float) $dimensions["height"];
+
+        // Nothing can be drawn without a usable intrinsic size
+        if ($width <= 0 || $height <= 0) {
+            return;
+        }
 
         $this->save();
 
-        $this->transform([$w / $dimensions["width"], 0, 0, $h / $dimensions["height"], $x, $y]);
+        $this->transform([$w / $width, 0, 0, $h / $height, $x, $y]);
 
         $surface = new \Svg\Surface\SurfaceCpdf($doc, $this);
         $doc->render($surface);
