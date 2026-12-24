@@ -180,7 +180,7 @@ class ListBullet extends AbstractRenderer
                 case "upper-roman":
                     $pad = null;
                     if ($bullet_style === "decimal-leading-zero") {
-                        $pad = strlen($li->get_parent()->get_node()->getAttribute("dompdf-children-count"));
+                        $pad = max(2, strlen($li->get_parent()->get_node()->getAttribute("dompdf-children-count")));
                     }
 
                     $node = $frame->get_node();
