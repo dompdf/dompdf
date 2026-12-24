@@ -567,6 +567,95 @@ class Page extends AbstractFrameDecorator
     }
 
     /**
+     * Whether $frame is a block container that can be split after its last
+     * child, leaving only its closing (bottom padding and border) for the next
+     * page.
+     *
+     * @param Frame $frame
+     * @return bool
+     */
+    protected function can_split_after_content(Frame $frame): bool
+    {
+        if (!$frame instanceof \Dompdf\FrameDecorator\Block || $frame->get_first_child() === null) {
+            return false;
+        }
+
+        $style = $frame->get_style();
+
+        if (!in_array($style->display, ["block", "list-item"], true)
+            || $style->float !== "none"
+            || $style->get_specified("height") !== "auto"
+        ) {
+            return false;
+        }
+
+        for ($p = $frame; $p; $p = $p->get_parent()) {
+            $p_style = $p->get_style();
+
+            if ($p->is_absolute()
+                || $p_style->page_break_inside === "avoid"
+                || strpos((string) $p_style->display, "table") === 0
+            ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The y position of the bottom of the last in-flow child of $frame, without
+     * its bottom margin.
+     *
+     * @param Frame $frame
+     * @return float|null Null if the frame has no content or it is not laid out
+     */
+    protected function get_content_bottom(Frame $frame): ?float
+    {
+        $child = $frame->get_last_child();
+
+        while ($child) {
+            if ($child->is_in_flow()
+                && (!$child->is_text_node()
+                    || trim($child->get_node()->nodeValue) !== ""
+                    || in_array($child->get_style()->white_space, ["pre", "pre-wrap", "pre-line"], true))
+            ) {
+                break;
+            }
+
+            $child = $child->get_prev_sibling();
+        }
+
+        if (!$child || $child->get_position("y") === null) {
+            return null;
+        }
+
+        $style = $child->get_style();
+        $margin_bottom = (float) $style->length_in_pt(
+            $style->margin_bottom,
+            $child->get_containing_block("w")
+        );
+
+        $y = (float) $child->get_position("y");
+
+        // The position of inline-level frames is shifted when the line is
+        // aligned, after the frame was checked: use the top of the line, as
+        // it was when the frame was checked
+        if (($child->is_text_node() || strpos((string) $style->display, "inline") === 0)
+            && method_exists($frame, "get_line_boxes")
+        ) {
+            $lines = $frame->get_line_boxes();
+            $line = end($lines);
+
+            if ($line) {
+                $y = (float) $line->y;
+            }
+        }
+
+        return $y + $child->get_margin_height() - $margin_bottom;
+    }
+
+    /**
      * Check if $frame will fit on the page.  If the frame does not fit,
      * the frame tree is modified so that a page break occurs in the
      * correct location.
@@ -630,6 +719,13 @@ class Page extends AbstractFrameDecorator
                 break;
             }
 
+            // The closing of a container that can be split after its content
+            // does not move the content: it goes to the next page if it does
+            // not fit, see below
+            if ($this->can_split_after_content($p)) {
+                break;
+            }
+
             $style = $p->get_style();
             $max_y += (float) $style->length_in_pt(
                 [$style->border_bottom_width, $style->padding_bottom],
@@ -644,6 +740,20 @@ class Page extends AbstractFrameDecorator
         if (Helpers::lengthLessOrEqual($max_y, $this->bottom_page_edge)) {
             // no: do nothing
             return false;
+        }
+
+        // The content of a container fits, but its closing (the bottom margin of
+        // its last child, the bottom padding and the border) does not: the
+        // content stays and only the closing goes to the next page
+        if ($this->can_split_after_content($frame)) {
+            $content_bottom = $this->get_content_bottom($frame);
+
+            if ($content_bottom !== null && Helpers::lengthLessOrEqual($content_bottom, $this->bottom_page_edge)) {
+                $frame->split_after_content(true);
+                $this->_page_full = true;
+
+                return true;
+            }
         }
 
         Helpers::dompdf_debug("page-break", "check_page_break");

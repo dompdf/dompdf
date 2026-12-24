@@ -196,7 +196,7 @@ HTML
                 2,
                 ["a" => 1, "b" => 1, "c" => 2]
             ],
-            "bottom padding of a parent has to fit at the end" => [
+            "bottom padding of a parent that does not fit goes to the next page" => [
                 <<<HTML
 <!DOCTYPE html>
 <html>
@@ -239,7 +239,101 @@ HTML
 HTML
 ,
                 2,
-                ["a" => 1, "b" => 2]
+                ["a" => 1, "b" => 1]
+            ],
+            "bottom margin of the last child does not move the container" => [
+                <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    @page {
+        size: 400pt 400pt;
+        margin: 0;
+    }
+
+    body {
+        margin: 0;
+    }
+
+    .s {
+        height: 10pt;
+    }
+
+    .wrap {
+        padding-bottom: 20pt;
+    }
+
+    .a {
+        height: 300pt;
+    }
+
+    .b {
+        height: 60pt;
+        margin-bottom: 30pt;
+    }
+</style>
+</head>
+<body>
+<div class="s"></div>
+<div class="wrap">
+    <div class="a"></div>
+    <div class="b"></div>
+</div>
+</body>
+</html>
+HTML
+,
+                2,
+                ["a" => 1, "b" => 1]
+            ],
+            "closing of a container goes to the next page when its content fits" => [
+                <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    @page {
+        size: 400pt 400pt;
+        margin: 0;
+    }
+
+    body {
+        margin: 0;
+    }
+
+    .wrap {
+        border: 5pt solid black;
+        padding-bottom: 30pt;
+    }
+
+    .a {
+        height: 300pt;
+    }
+
+    .b {
+        height: 80pt;
+    }
+
+    .c {
+        height: 10pt;
+    }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <div class="a"></div>
+    <div class="b"></div>
+</div>
+<div class="c"></div>
+</body>
+</html>
+HTML
+,
+                2,
+                ["a" => 1, "b" => 1, "c" => 2]
             ],
             "paragraph with a large bottom margin is not moved as a whole" => [
                 <<<HTML
