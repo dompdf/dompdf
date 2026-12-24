@@ -420,8 +420,7 @@ class Text extends AbstractFrameReflower
         $line = $block->add_frame_to_line($frame);
         $trimmed = trim($text);
 
-        // Split the text into words (used to determine spacing between
-        // words on justified lines)
+        // Split the text into words to update the word count of the line
         if ($trimmed !== "") {
             $words = preg_split(self::$_whitespace_pattern, $trimmed);
             $line->wc += count($words);
