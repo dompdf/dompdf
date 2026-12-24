@@ -152,4 +152,34 @@ AAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO
         $uri = "mock://path/to/resource";
         $this->assertSame($uri, Helpers::build_url("", "", "", $uri));
     }
+
+    public function testWriteFileAtomic(): void
+    {
+        $dir = sys_get_temp_dir() . "/dompdf_helpers_test_" . uniqid();
+        mkdir($dir);
+
+        try {
+            $this->assertTrue(Helpers::writeFileAtomic("$dir/file", "content"));
+            $this->assertSame("content", file_get_contents("$dir/file"));
+
+            $this->assertTrue(Helpers::writeFileAtomic("$dir/file", function (string $path): void {
+                file_put_contents($path, "replaced");
+            }));
+            $this->assertSame("replaced", file_get_contents("$dir/file"));
+
+            $this->assertFalse(Helpers::writeFileAtomic("$dir/other", function (string $path): void {
+            }));
+            $this->assertSame(["$dir/file"], glob("$dir/*"));
+        } finally {
+            array_map("unlink", glob("$dir/*"));
+            rmdir($dir);
+        }
+    }
+
+    public function testWriteFileAtomicToMissingDirectory(): void
+    {
+        $dir = sys_get_temp_dir() . "/dompdf_helpers_test_" . uniqid();
+
+        $this->assertFalse(Helpers::writeFileAtomic("$dir/file", "content"));
+    }
 }
