@@ -78,6 +78,17 @@ final class OutputTest extends TestCase
 
         file_put_contents($actualOutputFile, $document->output());
 
+        // When VISUALCI_OUT is set, keep a copy of each output PDF so CI can
+        // send them all to VisualCI for review
+        $visualciOut = getenv("VISUALCI_OUT");
+        if ($visualciOut) {
+            $copy = "$visualciOut/{$dataset->name}.pdf";
+            if (!is_dir(dirname($copy))) {
+                mkdir(dirname($copy), 0755, true);
+            }
+            copy($actualOutputFile, $copy);
+        }
+
         try {
             $this->assertOutputMatches($referenceFile, $actualOutputFile);
         } catch (AssertionFailedError $e) {

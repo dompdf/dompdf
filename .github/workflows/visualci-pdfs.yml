@@ -1,0 +1,50 @@
+# Runs the output tests and saves the PDFs they make. The VisualCI workflow
+# sends them to VisualCI, which renders each page, compares it with the
+# approved version and shows what changed for review. This workflow has no
+# secrets, so it runs the same for pull requests from forks.
+name: "VisualCI PDFs"
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  output-tests:
+    name: "Output PDFs"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: exif,json,mbstring,dom,gd
+
+      - name: Install composer dependencies
+        uses: ramsey/composer-install@v3
+
+      - name: Install Ghostscript
+        run: |
+          sudo apt-get update
+          sudo apt-get install ghostscript
+
+      # The Unit Tests workflow fails on a PDF that differs from its reference;
+      # here every PDF is saved either way, so the change can be reviewed.
+      - name: Run output tests
+        env:
+          VISUALCI_OUT: ${{ github.workspace }}/visualci-out
+        run: vendor/bin/phpunit tests/OutputTest/OutputTest.php || true
+
+      - name: Save the PDFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: visualci
+          path: visualci-out
+          if-no-files-found: error
