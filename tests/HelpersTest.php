@@ -86,6 +86,35 @@ AAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO
         $this->assertSame($expected, $roman);
     }
 
+    public static function dec2GreekProvider(): array
+    {
+        return [
+            [-5, false, "-5"],
+            [0, false, "0"],
+            [1, false, "α"],
+            [17, false, "ρ"],
+            [18, false, "σ"],
+            [24, false, "ω"],
+            [25, false, "αα"],
+            [48, false, "αω"],
+            [49, false, "βα"],
+            [1, true, "Α"],
+            [17, true, "Ρ"],
+            [18, true, "Σ"],
+            [24, true, "Ω"],
+            [25, true, "ΑΑ"],
+        ];
+    }
+
+    /**
+     * @dataProvider dec2GreekProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('dec2GreekProvider')]
+    public function testDec2Greek($number, bool $uppercase, string $expected): void
+    {
+        $this->assertSame($expected, Helpers::dec2greek($number, $uppercase));
+    }
+
     public static function lengthEqualProvider(): array
     {
         // Adapted from
