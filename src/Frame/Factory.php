@@ -6,6 +6,7 @@
  */
 namespace Dompdf\Frame;
 
+use Dompdf\Css\Style;
 use Dompdf\Dompdf;
 use Dompdf\Exception;
 use Dompdf\Frame;
@@ -66,6 +67,14 @@ class Factory
     public static function decorate_frame(Frame $frame, Dompdf $dompdf, ?Frame $root = null): ?AbstractFrameDecorator
     {
         $style = $frame->get_style();
+        $parent = $frame->get_parent();
+
+        if ($parent && !$frame->is_text_node()
+            && in_array($parent->get_style()->display, Style::FLEX_TYPES, true)
+        ) {
+            self::blockify($style);
+        }
+
         $display = $style->display;
 
         switch ($display) {
@@ -80,6 +89,18 @@ class Factory
                 $positioner = "Inline";
                 $decorator = "Block";
                 $reflower = "Block";
+                break;
+
+            case "flex":
+                $positioner = "Block";
+                $decorator = "Flex";
+                $reflower = "Flex";
+                break;
+
+            case "inline-flex":
+                $positioner = "Inline";
+                $decorator = "Flex";
+                $reflower = "Flex";
                 break;
 
             case "inline":
@@ -242,6 +263,27 @@ class Factory
         }
 
         return $deco;
+    }
+
+    /**
+     * Flex items cannot float and have a block-level display type.
+     *
+     * https://www.w3.org/TR/css-flexbox-1/#flex-items
+     *
+     * @param Style $style
+     */
+    private static function blockify(Style $style): void
+    {
+        $style->float = "none";
+        $display = $style->display;
+
+        if ($display === "inline-flex") {
+            $style->display = "flex";
+        } elseif ($display === "inline-table") {
+            $style->display = "table";
+        } elseif ($display === "inline" || $display === "inline-block" || strncmp($display, "table-", 6) === 0) {
+            $style->display = "block";
+        }
     }
 
     /**
