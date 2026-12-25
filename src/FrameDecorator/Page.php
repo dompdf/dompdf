@@ -56,6 +56,13 @@ class Page extends AbstractFrameDecorator
      */
     protected $_floating_frames = [];
 
+    /**
+     * Nesting depth for deferred out-of-flow frame reflow on the current page.
+     *
+     * @var int
+     */
+    protected $_in_deferred_reflow = 0;
+
     //........................................................................
 
     /**
@@ -112,7 +119,29 @@ class Page extends AbstractFrameDecorator
      */
     function is_full()
     {
-        return $this->_page_full;
+        return $this->_page_full && $this->_in_deferred_reflow === 0;
+    }
+
+    /**
+     * Begin reflow of deferred out-of-flow frames on the current page.
+     *
+     * While active, {@see is_full()} returns false so deferred frames and their
+     * descendants are not skipped if a later sibling triggered a page break,
+     * while page-break checks still observe {@see $_page_full}.
+     */
+    public function begin_deferred_reflow(): void
+    {
+        $this->_in_deferred_reflow++;
+    }
+
+    /**
+     * End reflow of deferred out-of-flow frames on the current page.
+     */
+    public function end_deferred_reflow(): void
+    {
+        if ($this->_in_deferred_reflow > 0) {
+            $this->_in_deferred_reflow--;
+        }
     }
 
     /**
@@ -123,6 +152,7 @@ class Page extends AbstractFrameDecorator
         $this->_floating_frames = [];
         $this->_renderer->new_page();
         $this->_page_full = false;
+        $this->_in_deferred_reflow = 0;
     }
 
     /**

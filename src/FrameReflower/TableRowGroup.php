@@ -45,6 +45,8 @@ class TableRowGroup extends AbstractFrameReflower
         $style = $frame->get_style();
         $cb = $frame->get_containing_block();
 
+        $this->begin_deferring_absolute();
+
         foreach ($frame->get_children() as $child) {
             $child->set_containing_block($cb["x"], $cb["y"], $cb["w"], $cb["h"]);
             $child->reflow();
@@ -58,6 +60,7 @@ class TableRowGroup extends AbstractFrameReflower
         }
 
         if ($page->is_full() && $dompdf_generated && $frame->get_parent() === null) {
+            $this->cancel_deferring_absolute();
             return;
         }
 
@@ -70,6 +73,7 @@ class TableRowGroup extends AbstractFrameReflower
         // Stop reflow if a page break has occurred before the frame, in which
         // case it is not part of its parent table's cell map yet
         if ($page->is_full() && !$cellmap->frame_exists_in_cellmap($frame)) {
+            $this->cancel_deferring_absolute();
             return;
         }
 

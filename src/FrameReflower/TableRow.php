@@ -51,6 +51,8 @@ class TableRow extends AbstractFrameReflower
         $style = $frame->get_style();
         $cb = $frame->get_containing_block();
 
+        $this->begin_deferring_absolute();
+
         foreach ($frame->get_children() as $child) {
             $child->set_containing_block($cb);
             $child->reflow();
@@ -61,6 +63,7 @@ class TableRow extends AbstractFrameReflower
         }
 
         if ($page->is_full()) {
+            $this->cancel_deferring_absolute();
             return;
         }
 
