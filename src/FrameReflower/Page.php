@@ -6,6 +6,7 @@
  */
 namespace Dompdf\FrameReflower;
 
+use Dompdf\Css\Style;
 use Dompdf\Frame;
 use Dompdf\FrameDecorator\Block as BlockFrameDecorator;
 use Dompdf\FrameDecorator\Page as PageFrameDecorator;
@@ -42,10 +43,14 @@ class Page extends AbstractFrameReflower
     }
 
     /**
+     * Determine the style of the page with the given number.
+     *
      * @param PageFrameDecorator $frame
      * @param int $page_number
+     *
+     * @return Style
      */
-    function apply_page_style(Frame $frame, $page_number)
+    protected function get_page_style(Frame $frame, int $page_number): Style
     {
         $style = $frame->get_style();
         $page_styles = $style->get_stylesheet()->get_page_styles();
@@ -78,11 +83,20 @@ class Page extends AbstractFrameReflower
             if ($first && isset($page_styles[":first"])) {
                 $style->merge($page_styles[":first"]);
             }
-
-            $frame->set_style($style);
         }
 
+        return $style;
+    }
+
+    /**
+     * @param PageFrameDecorator $frame
+     * @param int $page_number
+     */
+    function apply_page_style(Frame $frame, $page_number)
+    {
+        $frame->set_style($this->get_page_style($frame, $page_number));
         $frame->calculate_bottom_page_edge();
+        $frame->calculate_next_page_height($this->get_page_style($frame, $page_number + 1));
     }
 
     /**
