@@ -95,6 +95,11 @@ class TableCell extends Block
         $line_box = $frame->get_current_line_box();
         $line_box->y = $line_y;
 
+        $specified_height = $this->resolve_height($h);
+        if ($specified_height !== "auto") {
+            $style->set_used("height", $specified_height);
+        }
+
         // Set the containing blocks and reflow each child
         foreach ($frame->get_children() as $child) {
             $child->set_containing_block($content_x, $content_y, $cb_w, $h);
@@ -108,7 +113,7 @@ class TableCell extends Block
         }
 
         // Determine our height
-        $style_height = (float) $style->length_in_pt($style->height, $h);
+        $style_height = (float) $specified_height;
         $content_height = $this->_calculate_content_height();
         $height = max($style_height, $content_height);
 
@@ -140,16 +145,13 @@ class TableCell extends Block
     {
         // Ignore percentage values for a specified width here, as they are
         // relative to the table width, which is not determined yet
-        $style = $this->_frame->get_style();
-        $width = $style->width;
-        $fixed_width = $width !== "auto" && !Helpers::is_percent($width);
+        $width = $this->resolve_width(null);
 
         [$min, $max] = $this->get_min_max_child_width();
 
         // For table cells: Use specified width if it is greater than the
         // minimum defined by the content
-        if ($fixed_width) {
-            $width = (float) $style->length_in_pt($width, 0);
+        if ($width !== "auto") {
             $min = max($width, $min);
             $max = $min;
         }

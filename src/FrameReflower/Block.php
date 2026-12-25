@@ -231,7 +231,7 @@ class Block extends AbstractFrameReflower
             throw new Exception("Box property calculation requires containing block width");
         }
 
-        $width = $style->length_in_pt($style->width, $cb["w"]);
+        $width = $this->resolve_width($cb["w"]);
 
         $values = $this->_calculate_width($width);
         $margin_left = $values["margin_left"];
@@ -297,7 +297,7 @@ class Block extends AbstractFrameReflower
         $content_height = $this->_calculate_content_height();
         $cb = $frame->get_containing_block();
 
-        $height = $style->length_in_pt($style->height, $cb["h"]);
+        $height = $this->resolve_height($cb["h"]);
         $margin_top = $style->length_in_pt($style->margin_top, $cb["w"]);
         $margin_bottom = $style->length_in_pt($style->margin_bottom, $cb["w"]);
 
@@ -848,9 +848,11 @@ class Block extends AbstractFrameReflower
 
         $cb_y = $y + $top;
 
-        $height = $style->length_in_pt($style->height, $cb["h"]);
+        $height = $this->resolve_height($cb["h"]);
         if ($height === "auto") {
             $height = ($cb["h"] + $cb["y"]) - $bottom - $cb_y;
+        } else {
+            $style->set_used("height", $height);
         }
 
         // Set the y position of the first line in this block
@@ -924,14 +926,12 @@ class Block extends AbstractFrameReflower
         // already be determined in some cases due to fixed dimensions on the
         // ancestor forming the containing block. In such cases, percentage
         // values could be resolved here
-        $style = $this->_frame->get_style();
-        $width = $style->width;
-        $fixed_width = $width !== "auto" && !Helpers::is_percent($width);
+        $width = $this->resolve_width(null);
 
         // If the frame has a specified width, then we don't need to check
         // its children
-        if ($fixed_width) {
-            $min = (float) $style->length_in_pt($width, 0);
+        if ($width !== "auto") {
+            $min = $width;
             $max = $min;
         } else {
             [$min, $max] = $this->get_min_max_child_width();
