@@ -244,7 +244,8 @@ class Cache
 
     /**
      * Unlink all cached images (i.e. temporary images either downloaded
-     * or converted) except for the bundled "broken image"
+     * or converted) except for the bundled "broken image", and forget the
+     * image info read from them
      */
     static function clear(bool $debugPng = false)
     {
@@ -277,6 +278,7 @@ class Cache
         self::$_cache = [];
         self::$tempImages = [];
         self::$svgRefs = [];
+        Helpers::clearImageSizeCache();
     }
 
     static function detect_type($file, $context = null)

@@ -792,6 +792,24 @@ class Helpers
     }
 
     /**
+     * Results of `dompdf_getimagesize`, by file name.
+     *
+     * @var array
+     */
+    private static $imageSizeCache = [];
+
+    /**
+     * Forget the image info remembered by `dompdf_getimagesize`.
+     *
+     * File names can be used again for another image, by the caller or, for
+     * temporary files, by the operating system.
+     */
+    public static function clearImageSizeCache(): void
+    {
+        self::$imageSizeCache = [];
+    }
+
+    /**
      * Shim for PHP's getimagesize to handle formats that the function
      * does not handle natively.
      *
@@ -809,8 +827,6 @@ class Helpers
      */
     public static function dompdf_getimagesize($filename, $context = null)
     {
-        static $cache = [];
-
         defined('IMAGETYPE_SVG') or define('IMAGETYPE_SVG', 21);
         // Custom types
         $types = [
@@ -822,8 +838,8 @@ class Helpers
             IMAGETYPE_WEBP => "webp"
         ];
 
-        if (isset($cache[$filename])) {
-            return $cache[$filename];
+        if (isset(self::$imageSizeCache[$filename])) {
+            return self::$imageSizeCache[$filename];
         }
 
         $parse_result = @getimagesize($filename);
@@ -909,7 +925,7 @@ class Helpers
             }
         }
 
-        return $cache[$filename] = [$width ?? 0, $height ?? 0, $type, $typeconst, $mime, $channels ?? 4, $bits ?? 8, $bytes];
+        return self::$imageSizeCache[$filename] = [$width ?? 0, $height ?? 0, $type, $typeconst, $mime, $channels ?? 4, $bits ?? 8, $bytes];
     }
 
     /**
