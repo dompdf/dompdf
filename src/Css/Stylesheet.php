@@ -122,9 +122,18 @@ class Stylesheet
     /**
      * Array of currently defined styles
      *
+     * The styles of a selector are indexed by their order of appearance.
+     *
      * @var array<string, Style[]>
      */
     private $_styles;
+
+    /**
+     * Number of styles that have been added
+     *
+     * @var int
+     */
+    private $_style_count = 0;
 
     /**
      * Array of embedded files (dataURIs) found in the parsed CSS
@@ -297,7 +306,7 @@ class Stylesheet
      */
     public function get_styles(): array
     {
-        return $this->_styles;
+        return array_map("array_values", $this->_styles);
     }
 
     /**
@@ -335,7 +344,7 @@ class Stylesheet
         }
 
         $style->set_origin($this->_current_origin);
-        $this->_styles[$key][] = $style;
+        $this->_styles[$key][$this->_style_count++] = $style;
     }
 
     /**
@@ -431,29 +440,24 @@ class Stylesheet
     {
         $a = ($selector === "!attr") ? 1 : 0;
 
-        $b = min(mb_substr_count($selector, "#"), 255);
+        // Remove escaped characters and attribute values, which can contain any
+        // of the characters that are counted, and use two colons for all
+        // pseudo-elements
+        $simplified = preg_replace(
+            ["/\\\\./s", "/\[[^\]]*\]/", "/(?<!:):(?=(?:before|after|first-line|first-letter)$)/"],
+            ["x", "[", "::"],
+            $selector
+        );
 
-        $c = min(mb_substr_count($selector, ".") +
-            mb_substr_count($selector, "[") +
-            mb_substr_count($selector, ":") -
-            2 * mb_substr_count($selector, "::"), 255);
+        $b = min(mb_substr_count($simplified, "#"), 255);
 
-        $d = min(mb_substr_count($selector, " ") +
-            mb_substr_count($selector, ">") +
-            mb_substr_count($selector, "+") +
-            mb_substr_count($selector, "~") -
-            mb_substr_count($selector, "~=") +
-            mb_substr_count($selector, "::"), 255);
+        $c = min(mb_substr_count($simplified, ".") +
+            mb_substr_count($simplified, "[") +
+            mb_substr_count($simplified, ":") -
+            2 * mb_substr_count($simplified, "::"), 255);
 
-        //If a normal element name is at the beginning of the string,
-        //a leading whitespace might have been removed on whitespace collapsing and removal
-        //therefore there might be one whitespace less as selected element names
-        //this can lead to a too small specificity
-        //see selectorToXpath
-
-        if (!in_array($selector[0], [" ", ">", ".", "#", "+", "~", ":", "["], true) && $selector !== "*") {
-            $d++;
-        }
+        $d = min(preg_match_all("/(?:^|[ >+~])[a-z_\\x80-\\xff]/i", $simplified) +
+            mb_substr_count($simplified, "::"), 255);
 
         if ($this->_dompdf->getOptions()->getDebugCss()) {
             /*DEBUGCSS*/
@@ -1050,7 +1054,7 @@ class Stylesheet
                 continue;
             }
 
-            foreach ($selector_styles as $style) {
+            foreach ($selector_styles as $order => $style) {
                 $spec = $this->specificity($selector, $style->get_origin());
 
                 foreach ($nodes as $node) {
@@ -1062,7 +1066,7 @@ class Stylesheet
                     $id = $node->getAttribute("frame_id");
 
                     // Assign the current style to the scratch array
-                    $styles[$id][$spec][] = $style;
+                    $styles[$id][$spec][$order] = $style;
                 }
             }
         }
@@ -1131,8 +1135,12 @@ class Stylesheet
                 /** @var array[][] $applied_styles */
                 $applied_styles = $styles[$id];
 
-                // Sort by specificity
+                // Sort by specificity, then by order of appearance
                 ksort($applied_styles);
+                foreach ($applied_styles as &$same_specificity) {
+                    ksort($same_specificity);
+                }
+                unset($same_specificity);
 
                 if ($DEBUGCSS) {
                     $debug_nodename = $frame->get_node()->nodeName;
