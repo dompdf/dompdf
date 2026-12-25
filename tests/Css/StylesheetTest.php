@@ -89,6 +89,39 @@ CSS
         $this->assertSame($expected, $actual);
     }
 
+    public static function cascadeProvider(): array
+    {
+        return [
+            "universal selector does not count" => [".row > * { color: #111 } .col { color: #222 }", "#222"],
+            "last of equal selectors" => [".row .col { color: #111 } .col.last { color: #222 }", "#222"],
+            "last of repeated selector" => [".col { color: #111 } .last { color: #222 } .col { color: #333 }", "#333"],
+            "last of repeated selector in media query" => [
+                ".row .col { color: #111 } .col.last { color: #222 } @media all { .row .col { color: #333 } }",
+                "#333"
+            ]
+        ];
+    }
+
+    /**
+     * @dataProvider cascadeProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('cascadeProvider')]
+    public function testCascade(string $css, string $expected): void
+    {
+        $dompdf = new Dompdf();
+        $dompdf->loadHtml("<div class=\"row\"><div class=\"col last\"></div></div>");
+        $dompdf->getCss()->load_css($css);
+        $tree = $dompdf->getTree();
+        $tree->build_tree();
+        $dompdf->getCss()->apply_styles($tree);
+
+        foreach ($tree as $frame) {
+            $style = $frame->get_style();
+        }
+
+        $this->assertSame($expected, $style->get_specified("color"));
+    }
+
     /**
      * Confirms that data URIs are parsed internally as blob URIs
      * and that the output value is the original data URI.
