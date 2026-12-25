@@ -19,6 +19,7 @@ use Dompdf\Frame;
 use Dompdf\Frame\Factory;
 use Dompdf\FrameDecorator\AbstractFrameDecorator;
 use Dompdf\FrameDecorator\Block;
+use Dompdf\FrameDecorator\Flex;
 
 /**
  * Base reflower class
@@ -142,6 +143,7 @@ abstract class AbstractFrameReflower
         // Margins of float/absolutely positioned/inline-level elements do not collapse
         if (!$frame->is_in_flow() || $frame->is_inline_level()
             || $frame->get_root() === $frame || $frame->get_parent() === $frame->get_root()
+            || $frame->get_parent() instanceof Flex
         ) {
             return;
         }
@@ -185,6 +187,11 @@ abstract class AbstractFrameReflower
             $b = $this->get_collapsed_margin_length($b, $n_t);
             $style->set_used("margin_bottom", $b);
             $n_style->set_used("margin_top", 0.0);
+        }
+
+        // The margins of flex items do not collapse with the container
+        if ($frame instanceof Flex) {
+            return;
         }
 
         // Collapse our first child's margin, if there is no border or padding

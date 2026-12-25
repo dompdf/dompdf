@@ -414,4 +414,68 @@ class ShorthandTest extends TestCase
         $this->assertSame($image, $style->get_specified("list_style_image"));
         $this->assertSame($position, $style->get_specified("list_style_position"));
     }
+
+    public static function flexShorthandProvider(): array
+    {
+        return [
+            ["none", "0", "0", "auto"],
+            ["auto", "1", "1", "auto"],
+            ["initial", "0", "1", "auto"],
+            ["2", "2", "1", "0%"],
+            ["2 3", "2", "3", "0%"],
+            ["10%", "1", "1", "10%"],
+            ["2 content", "2", "1", "content"],
+            ["2 3 calc(50% - 10pt)", "2", "3", "calc(50% - 10pt)"],
+            ["auto 2 3", "2", "3", "auto"],
+            ["1 1 0", "1", "1", "0"],
+
+            // Invalid values
+            ["-1", "7", "8", "9pt"],
+            ["1 2 3 4", "7", "8", "9pt"],
+            ["1 auto 2", "7", "8", "9pt"],
+            ["none 1", "7", "8", "9pt"]
+        ];
+    }
+
+    /**
+     * @dataProvider flexShorthandProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('flexShorthandProvider')]
+    public function testFlexShorthand(string $value, string $grow, string $shrink, string $basis): void
+    {
+        $style = $this->style();
+        $style->set_prop("flex", "7 8 9pt");
+        $style->set_prop("flex", $value);
+
+        $this->assertEquals($grow, $style->get_specified("flex_grow"));
+        $this->assertEquals($shrink, $style->get_specified("flex_shrink"));
+        $this->assertSame($basis, $style->get_specified("flex_basis"));
+    }
+
+    public static function flexFlowShorthandProvider(): array
+    {
+        return [
+            ["column", "column", "nowrap"],
+            ["wrap", "row", "wrap"],
+            ["WRAP Row-Reverse", "Row-Reverse", "WRAP"],
+
+            // Invalid values
+            ["column row", "column-reverse", "wrap-reverse"],
+            ["column wrap nowrap", "column-reverse", "wrap-reverse"]
+        ];
+    }
+
+    /**
+     * @dataProvider flexFlowShorthandProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('flexFlowShorthandProvider')]
+    public function testFlexFlowShorthand(string $value, string $direction, string $wrap): void
+    {
+        $style = $this->style();
+        $style->set_prop("flex_flow", "column-reverse wrap-reverse");
+        $style->set_prop("flex_flow", $value);
+
+        $this->assertSame($direction, $style->get_specified("flex_direction"));
+        $this->assertSame($wrap, $style->get_specified("flex_wrap"));
+    }
 }

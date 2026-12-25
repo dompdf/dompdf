@@ -185,7 +185,7 @@ Files accessed through the local file system have the following requirement:
      ```php
      $html = '<img src="data:image/svg+xml;base64,' . base64_encode($svg) . '">';
      ```
- * Does not support CSS flexbox: See https://github.com/dompdf/dompdf/issues/971
+ * CSS flexbox: `flex-wrap: wrap-reverse` and wrapping of columns are not supported
  * Does not support CSS Grid: See https://github.com/dompdf/dompdf/issues/2988
  * A single Dompdf instance should not be used to render more than one HTML document
    because persisted parsing and rendering artifacts can impact future renders.

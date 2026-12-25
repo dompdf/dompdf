@@ -105,6 +105,11 @@ class Page extends AbstractFrameDecorator
         $this->bottom_page_edge = $cbh - $margin_bottom;
     }
 
+    public function get_bottom_page_edge(): float
+    {
+        return $this->bottom_page_edge;
+    }
+
     /**
      * Returns true if the page is full and is no longer accepting frames.
      *
@@ -113,6 +118,17 @@ class Page extends AbstractFrameDecorator
     function is_full()
     {
         return $this->_page_full;
+    }
+
+    /**
+     * Set whether the page is full. After a page break within a flex item, the
+     * other items in the same line still have to be laid out on this page.
+     *
+     * @param bool $page_full
+     */
+    public function set_full(bool $page_full): void
+    {
+        $this->_page_full = $page_full;
     }
 
     /**
@@ -181,15 +197,21 @@ class Page extends AbstractFrameDecorator
             }
         }
 
-        $page_breaks = ["always", "left", "right"];
-        $style = $frame->get_style();
+        $line = $this->get_line($frame);
 
-        if (($frame->is_block_level() || $style->display === "table-row")
-            && in_array($style->page_break_before, $page_breaks, true)
+        if ($line[0] !== $frame) {
+            return false;
+        }
+
+        if ($this->is_breakable($frame)
+            && $this->clear_forced_breaks($line, "page_break_before")
         ) {
-            // Prevent cascading splits
+            if ($frame->get_parent() instanceof Flex && $this->is_at_top($frame)) {
+                // The line is at the top of the page already
+                return false;
+            }
+
             $frame->split(null, true, true);
-            $style->page_break_before = "auto";
             $this->_page_full = true;
             $frame->_already_pushed = true;
 
@@ -206,30 +228,15 @@ class Page extends AbstractFrameDecorator
             $prev = $prev->get_prev_sibling();
         }
 
-        if ($prev && ($prev->is_block_level() || $prev->get_style()->display === "table-row") && !$prev->get_style()->is_absolute()) {
-            if (in_array($prev->get_style()->page_break_after, $page_breaks, true)) {
-                // Prevent cascading splits
-                $frame->split(null, true, true);
-                $prev->get_style()->page_break_after = "auto";
-                $this->_page_full = true;
-                $frame->_already_pushed = true;
+        if ($prev && $this->is_breakable($prev) && !$prev->get_style()->is_absolute()) {
+            $frames = [];
 
-                return true;
+            foreach ($this->get_line($prev) as $item) {
+                $frames = array_merge($frames, $this->get_ending_frames($item));
             }
 
-            $prev_last_child = $prev->get_last_child();
-            while ($prev_last_child && (($prev_last_child->is_text_node() && $prev_last_child->get_node()->nodeValue === "")
-                || $prev_last_child->get_node()->nodeName === "bullet")
-            ) {
-                $prev_last_child = $prev_last_child->get_prev_sibling();
-            }
-
-            if ($prev_last_child
-                && $prev_last_child->is_block_level()
-                && in_array($prev_last_child->get_style()->page_break_after, $page_breaks, true)
-            ) {
+            if ($this->clear_forced_breaks($frames, "page_break_after")) {
                 $frame->split(null, true, true);
-                $prev_last_child->get_style()->page_break_after = "auto";
                 $this->_page_full = true;
                 $frame->_already_pushed = true;
 
@@ -238,6 +245,150 @@ class Page extends AbstractFrameDecorator
         }
 
         return false;
+    }
+
+    /**
+     * Get the frames that share a line with the given flex item. Page breaks
+     * before or after a flex item apply to its whole line.
+     *
+     * @param Frame $frame
+     *
+     * @return Frame[]
+     */
+    private function get_line(Frame $frame): array
+    {
+        $parent = $frame->get_parent();
+        $line = $parent instanceof Flex ? $parent->get_line($frame) : null;
+
+        return $line ?? [$frame];
+    }
+
+    /**
+     * Whether forced page breaks apply to the frame.
+     *
+     * @param Frame $frame
+     *
+     * @return bool
+     */
+    private function is_breakable(Frame $frame): bool
+    {
+        return $frame->is_block_level()
+            || $frame->get_style()->display === "table-row"
+            || $frame->get_parent() instanceof Flex;
+    }
+
+    /**
+     * Get the frame itself and the frames at its end whose `page-break-after`
+     * applies after the frame.
+     *
+     * @param Frame $frame
+     *
+     * @return Frame[]
+     */
+    private function get_ending_frames(Frame $frame): array
+    {
+        $frames = [$frame];
+
+        if ($frame instanceof Flex) {
+            foreach ($frame->get_last_line() as $item) {
+                $frames = array_merge($frames, $this->get_ending_frames($item));
+            }
+
+            return $frames;
+        }
+
+        $last_child = $frame->get_last_child();
+        while ($last_child && (($last_child->is_text_node() && $last_child->get_node()->nodeValue === "")
+            || $last_child->get_node()->nodeName === "bullet")
+        ) {
+            $last_child = $last_child->get_prev_sibling();
+        }
+
+        if ($last_child && $last_child->is_block_level()) {
+            return array_merge($frames, $last_child instanceof Flex && $last_child->is_in_flow()
+                ? $this->get_ending_frames($last_child)
+                : [$last_child]);
+        }
+
+        return $frames;
+    }
+
+    /**
+     * Get all items in the lines that move to the top of the next page together
+     * with the given frame.
+     *
+     * @param Frame   $frame
+     * @param Frame[] $target The line that a page break is inserted before.
+     *
+     * @return Frame[]
+     */
+    private function get_leading_items(Frame $frame, array $target): array
+    {
+        $items = [];
+
+        while ($frame && !in_array($frame, $target, true)) {
+            $line = $this->get_line($frame);
+
+            if (count($line) > 1 && $this->starts_line($frame, $target)) {
+                $items = array_merge($items, $line);
+            }
+
+            $frame = $frame->get_parent();
+        }
+
+        return $frame ? $items : [];
+    }
+
+    /**
+     * Whether there is no content above the frame in a line of flex items.
+     *
+     * @param Frame   $frame
+     * @param Frame[] $line
+     *
+     * @return bool
+     */
+    private function starts_line(Frame $frame, array $line): bool
+    {
+        while ($frame && !in_array($frame, $line, true)) {
+            $prev = $this->get_line($frame)[0]->get_prev_sibling();
+
+            while ($prev) {
+                if ($this->is_content($prev)) {
+                    return false;
+                }
+
+                $prev = $prev->get_prev_sibling();
+            }
+
+            $frame = $frame->get_parent();
+        }
+
+        return $frame !== null;
+    }
+
+    /**
+     * Check for a forced page break on any of the frames, and clear it to
+     * prevent cascading splits.
+     *
+     * @param Frame[] $frames
+     * @param string  $prop   `page_break_before` or `page_break_after`
+     *
+     * @return bool
+     */
+    private function clear_forced_breaks(array $frames, string $prop): bool
+    {
+        $found = false;
+
+        foreach ($frames as $frame) {
+            $style = $frame->get_style();
+
+            if (in_array($style->$prop, ["always", "left", "right"], true)) {
+                $style->$prop = "auto";
+                $found = true;
+            }
+        }
+
+        return $found;
     }
 
     /**
@@ -548,16 +699,12 @@ class Page extends AbstractFrameDecorator
      */
     protected function is_followed_by_content(Frame $frame): bool
     {
-        $next = $frame->get_next_sibling();
+        $line = $this->get_line($frame);
+        $next = end($line)->get_next_sibling();
 
         while ($next) {
-            if ($next->is_in_flow()) {
-                if (!$next->is_text_node()
-                    || trim($next->get_node()->nodeValue) !== ""
-                    || in_array($next->get_style()->white_space, ["pre", "pre-wrap", "pre-line"], true)
-                ) {
-                    return true;
-                }
+            if ($this->is_content($next)) {
+                return true;
             }
 
             $next = $next->get_next_sibling();
@@ -567,36 +714,67 @@ class Page extends AbstractFrameDecorator
     }
 
     /**
-     * Check if $frame will fit on the page.  If the frame does not fit,
-     * the frame tree is modified so that a page break occurs in the
-     * correct location.
+     * Whether the frame is in-flow and not just collapsible white space.
      *
-     * @param AbstractFrameDecorator $frame the frame to check
+     * @param Frame $frame
      *
      * @return bool
      */
-    function check_page_break(Frame $frame)
+    private function is_content(Frame $frame): bool
     {
-        if ($this->_page_full || $frame->_already_pushed
-            // Never check for breaks on empty text nodes
-            || ($frame->is_text_node() && $frame->get_node()->nodeValue === "")
-        ) {
-            return false;
+        return $frame->is_in_flow()
+            && (!$frame->is_text_node()
+                || trim($frame->get_node()->nodeValue) !== ""
+                || in_array($frame->get_style()->white_space, ["pre", "pre-wrap", "pre-line"], true));
+    }
+
+    /**
+     * Whether there is no content above the frame on this page.
+     *
+     * @param Frame $frame
+     *
+     * @return bool
+     */
+    public function is_at_top(Frame $frame): bool
+    {
+        // The body of the previous page is a sibling of the current one
+        while (($parent = $frame->get_parent()) !== $this) {
+            $prev = $frame->get_style()->display === "table-cell"
+                ? null
+                : $this->get_line($frame)[0]->get_prev_sibling();
+
+            while ($prev) {
+                $style = $prev->get_style();
+
+                if ($style->display !== "table-header-group"
+                    && ($this->is_content($prev) || ($style->float !== "none" && !$prev->is_absolute()))
+                ) {
+                    return false;
+                }
+
+                $prev = $prev->get_prev_sibling();
+            }
+
+            $frame = $parent;
         }
 
-        $p = $frame;
-        do {
-            $display = $p->get_style()->display;
-            if ($display == "table-row") {
-                if ($p->_already_pushed) { return false; }
-            }
-        } while ($p = $p->get_parent());
+        return true;
+    }
 
+    /**
+     * Get the y position down to which the page is needed for the frame.
+     *
+     * @param Frame $frame
+     *
+     * @return float The position, negative infinity if the frame is not part of the page flow.
+     */
+    public function get_max_y(Frame $frame): float
+    {
         // If the frame is absolute or fixed it shouldn't break
         $p = $frame;
         do {
             if ($p->is_absolute()) {
-                return false;
+                return -INF;
             }
         } while ($p = $p->get_parent());
 
@@ -640,8 +818,37 @@ class Page extends AbstractFrameDecorator
             $p = $p->get_parent();
         }
 
+        return $max_y;
+    }
+
+    /**
+     * Check if $frame will fit on the page.  If the frame does not fit,
+     * the frame tree is modified so that a page break occurs in the
+     * correct location.
+     *
+     * @param AbstractFrameDecorator $frame the frame to check
+     *
+     * @return bool
+     */
+    function check_page_break(Frame $frame)
+    {
+        if ($this->_page_full || $frame->_already_pushed
+            // Never check for breaks on empty text nodes
+            || ($frame->is_text_node() && $frame->get_node()->nodeValue === "")
+        ) {
+            return false;
+        }
+
+        $p = $frame;
+        do {
+            $display = $p->get_style()->display;
+            if ($display == "table-row") {
+                if ($p->_already_pushed) { return false; }
+            }
+        } while ($p = $p->get_parent());
+
         // Check if $frame flows off the page
-        if (Helpers::lengthLessOrEqual($max_y, $this->bottom_page_edge)) {
+        if (Helpers::lengthLessOrEqual($this->get_max_y($frame), $this->bottom_page_edge)) {
             // no: do nothing
             return false;
         }
@@ -664,15 +871,33 @@ class Page extends AbstractFrameDecorator
                 break;
             }
 
+            $parent = $iter->get_parent();
+            $line = $parent instanceof Flex ? $parent->get_line($iter) ?? [] : [];
+            $has_fragments = $line !== [] && $parent->has_fragments();
+
+            if (count($line) > 1 && !$has_fragments) {
+                // Flex items in the same line are next to each other, so only
+                // a break before the whole line is possible
+                $this->_in_table += (int) $line[0]->is_table() - (int) $iter->is_table();
+                $iter = $line[0];
+                $flg = true;
+            }
+
             if ($iter->_already_pushed) {
                 $pushed_flg = true;
-            } elseif ($this->_page_break_allowed($iter)) {
+            } elseif ($has_fragments || $this->_page_break_allowed($iter)) {
                 Helpers::dompdf_debug("page-break", "break allowed, splitting.");
+                $at_top = $line === [] || $this->starts_line($frame, $line);
+                $leading_items = $this->get_leading_items($frame, $line ?: [$iter]);
                 $iter->split(null, true);
                 $this->_page_full = true;
                 $this->_in_table = $in_table;
                 $iter->_already_pushed = true;
-                $frame->_already_pushed = true;
+                $frame->_already_pushed = $at_top;
+
+                foreach ($leading_items as $item) {
+                    $item->_already_pushed = true;
+                }
 
                 return true;
             }
