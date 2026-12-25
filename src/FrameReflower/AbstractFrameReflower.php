@@ -19,6 +19,9 @@ use Dompdf\Frame;
 use Dompdf\Frame\Factory;
 use Dompdf\FrameDecorator\AbstractFrameDecorator;
 use Dompdf\FrameDecorator\Block;
+use Dompdf\FrameDecorator\Inline as InlineFrameDecorator;
+use Dompdf\FrameDecorator\Text as TextFrameDecorator;
+use Dompdf\LineBox;
 
 /**
  * Base reflower class
@@ -383,6 +386,54 @@ abstract class AbstractFrameReflower
         return $max_height !== "none"
             ? $style->length_in_pt($style->max_height, $cbh ?? INF)
             : INF;
+    }
+
+    /**
+     * Whether the `white-space` property of the frame suppresses line breaks.
+     */
+    protected function is_nowrap(AbstractFrameDecorator $frame): bool
+    {
+        return in_array($frame->get_style()->white_space, ["pre", "nowrap"], true);
+    }
+
+    /**
+     * Whether the line ends with text that belongs to the same `nowrap` content
+     * as the frame, so that a line break in front of the frame is not allowed.
+     *
+     * A break between two frames is controlled by their nearest common ancestor.
+     *
+     * https://www.w3.org/TR/css-text-3/#line-break-details
+     */
+    protected function continues_nowrap(LineBox $line): bool
+    {
+        $frames = $line->get_frames();
+        $previous = end($frames);
+
+        while ($previous && !$previous->is_in_flow()) {
+            $previous = prev($frames);
+        }
+
+        if (!($previous instanceof TextFrameDecorator) || !$this->is_nowrap($previous)) {
+            return false;
+        }
+
+        $ancestors = [];
+
+        for ($p = $previous->get_parent(); $p; $p = $p->get_parent()) {
+            $ancestors[$p->get_id()] = true;
+
+            if (!($p instanceof InlineFrameDecorator)) {
+                break;
+            }
+        }
+
+        $p = $this->_frame->get_parent();
+
+        while ($p && !isset($ancestors[$p->get_id()])) {
+            $p = $p->get_parent();
+        }
+
+        return $p && $this->is_nowrap($p);
     }
 
     /**

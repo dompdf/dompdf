@@ -151,13 +151,25 @@ class Text extends AbstractFrameReflower
         ], $line_width);
         $frame_width = $text_width + $mbp_width;
 
-        if (Helpers::lengthLessOrEqual($frame_width, $available_width)) {
-            return false;
-        }
-
         $force_first = $current_line->left == 0
             && $current_line->right == 0
             && $current_line->is_empty();
+
+        if ($nowrap) {
+            // Never break in the middle of `nowrap` content
+            if ($this->continues_nowrap($current_line)) {
+                return false;
+            }
+
+            // Content that follows might have to stay on the same line
+            if (!$force_first && mb_substr($text, -1, null, "UTF-8") !== "\n") {
+                $frame_width += $this->get_following_nowrap_width($available_width - $frame_width);
+            }
+        }
+
+        if (Helpers::lengthLessOrEqual($frame_width, $available_width)) {
+            return false;
+        }
 
         if ($nowrap) {
             return $force_first ? false : 0;
@@ -247,6 +259,128 @@ class Text extends AbstractFrameReflower
     }
 
     /**
+     * Get the width of the text that follows the current frame within the same
+     * `nowrap` content, i.e. that cannot be moved to the next line on its own.
+     *
+     * @param float $max_width Stop as soon as the width exceeds this value.
+     *
+     * @return float
+     */
+    protected function get_following_nowrap_width(float $max_width): float
+    {
+        $width = 0.0;
+        $trailing_width = 0.0;
+        $cbw = $this->_frame->get_containing_block("w");
+        $frame = $this->_frame;
+
+        while (Helpers::lengthLessOrEqual($width, $max_width)) {
+            // Find the next frame in document order
+            while (!($next = $frame->get_next_sibling())) {
+                $parent = $frame->get_parent();
+
+                if (!($parent instanceof InlineFrameDecorator)) {
+                    return $width;
+                }
+
+                // Margin, padding & border of inline frames are added to their
+                // first and last text child during reflow. This has already
+                // happened for the current frame
+                if ($frame instanceof TextFrameDecorator && $frame !== $this->_frame) {
+                    $style = $parent->get_style();
+                    $width += (float) $style->length_in_pt([
+                        $style->padding_right,
+                        $style->border_right_width,
+                        $style->margin_right
+                    ], $cbw);
+                }
+
+                $frame = $parent;
+            }
+
+            if (!$this->is_nowrap($next->get_parent())) {
+                return $width;
+            }
+
+            $frame = $next;
+
+            // Descend to the first child of inline frames
+            while ($frame instanceof InlineFrameDecorator && $frame->get_node()->nodeName !== "br") {
+                $frame->get_reflower()->_set_content();
+                $style = $frame->get_style();
+                $child = $frame->get_first_child();
+
+                if (!$child || $child instanceof TextFrameDecorator) {
+                    $width += (float) $style->length_in_pt([
+                        $style->margin_left,
+                        $style->border_left_width,
+                        $style->padding_left
+                    ], $cbw);
+                }
+
+                if (!$child) {
+                    $width += (float) $style->length_in_pt([
+                        $style->padding_right,
+                        $style->border_right_width,
+                        $style->margin_right
+                    ], $cbw);
+                    continue 2;
+                }
+
+                if (!$this->is_nowrap($frame)) {
+                    return $width;
+                }
+
+                $frame = $child;
+            }
+
+            if (!$frame->is_in_flow()) {
+                continue;
+            }
+
+            if (!($frame instanceof TextFrameDecorator)) {
+                return $width;
+            }
+
+            $frame->set_text($frame->get_reflower()->pre_process_text($frame->get_text()));
+            $frame->apply_font_mapping();
+            $text = str_replace(self::SOFT_HYPHEN, "", $frame->get_text());
+            $newline = $frame->is_pre() ? $this->newline_break($text) : false;
+
+            if ($newline !== false) {
+                $text = mb_substr($text, 0, $newline - 1, "UTF-8");
+            }
+
+            // Trailing white space only counts if there is more text
+            $trimmed = $frame->is_pre() ? $text : rtrim($text, " ");
+            $style = $frame->get_style();
+            $text_width = function (string $text) use ($style): float {
+                return $this->getFontMetrics()->getTextWidth(
+                    $text,
+                    $style->font_family,
+                    $style->font_size,
+                    $style->word_spacing,
+                    $style->letter_spacing
+                );
+            };
+
+            if ($trimmed !== "") {
+                $width += $trailing_width + $text_width($trimmed);
+                $trailing_width = 0.0;
+            }
+
+            if ($trimmed !== $text) {
+                $trailing_width += $text_width(" ");
+            }
+
+            if ($newline !== false) {
+                return $width;
+            }
+        }
+
+        return $width;
+    }
+
+    /**
      * @param string $text
      * @return int|false
      */
@@ -285,7 +419,7 @@ class Text extends AbstractFrameReflower
         // Determine the next line break
         // http://www.w3.org/TR/CSS21/text.html#propdef-white-space
         $white_space = $style->white_space;
-        $nowrap = $white_space === "nowrap" || $white_space === "pre";
+        $nowrap = $this->is_nowrap($frame);
 
         switch ($white_space) {
             default:
