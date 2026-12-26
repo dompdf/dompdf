@@ -3632,6 +3632,8 @@ EOT;
             $cached_font_info = json_decode(file_get_contents($fontcache . '/' . $cache_name), true);
             if (!isset($cached_font_info['_version_']) || $cached_font_info['_version_'] != $this->fontcacheVersion) {
                 $this->addMessage('openFont: font cache is out of date, regenerating');
+            } elseif (!isset($cached_font_info['C'])) {
+                $this->addMessage('openFont: font cache is incomplete, regenerating');
             } else {
                 $this->fonts[$font] = $cached_font_info;
             }
@@ -3794,6 +3796,12 @@ EOT;
                             break;*/
                     }
                 }
+            }
+
+            if (!isset($data['C'])) {
+                // The metrics file is empty or truncated, so there is nothing worth caching
+                $this->addMessage("openFont: no glyph metrics found in $dir/$metrics_name");
+                return;
             }
 
             if ($this->compressionReady && $this->options['compression']) {
@@ -6193,7 +6201,7 @@ EOT;
                         // without gamma correction
                         $pixel = (127 - $alpha) * 2;
 
-                        $key = $col['red'] . $col['green'] . $col['blue'];
+                        $key = sprintf("#%02X%02X%02X", $col['red'], $col['green'], $col['blue']);
 
                         if (!isset($allocated_colors[$key])) {
                             $pixel_img = imagecolorallocate($img, $col['red'], $col['green'], $col['blue']);

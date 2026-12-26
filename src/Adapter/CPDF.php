@@ -794,7 +794,7 @@ class CPDF implements Canvas
 
         $subsetting = $this->_dompdf->getOptions()->getIsFontSubsettingEnabled();
         $this->_pdf->selectFont($font, '', false, $subsetting);
-        if (!\array_key_exists($font, $this->_pdf->fonts)) {
+        if (!\is_array($this->_pdf->fonts[$font]["C"] ?? null)) {
             return false;
         }
         $fontInfo = $this->_pdf->fonts[$font];

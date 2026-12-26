@@ -658,7 +658,6 @@ class Page extends AbstractFrameDecorator
 
         Helpers::dompdf_debug("page-break", "Starting search");
         while ($iter) {
-            // echo "\nbacktrack: " .$iter->get_node()->nodeName ." ".spl_object_hash($iter->get_node()). "";
             if ($iter === $this) {
                 Helpers::dompdf_debug("page-break", "reached root.");
                 // We've reached the root in our search.  Just split at $frame.

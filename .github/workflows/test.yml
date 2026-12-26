@@ -16,34 +16,34 @@ jobs:
     strategy:
       max-parallel: 12
       matrix:
-        php: ['7.1', '7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4']
+        php: ['7.1', '7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4','8.5','8.6']
         package-release: [dist]
-        extensions: ['gd']
+        extensions: ['gd,:gmagick,:imagick']
         include:
           - php: '7.1'
             package-release: 'dist'
-            extensions: 'gmagick'
+            extensions: 'gd,gmagick,:imagick'
           - php: '7.1'
             package-release: 'dist'
-            extensions: 'imagick'
+            extensions: 'gd,imagick,:gmagick'
           - php: '7.4'
             package-release: 'dist'
-            extensions: 'gmagick'
+            extensions: 'gd,gmagick,:imagick'
           - php: '7.4'
             package-release: 'dist'
-            extensions: 'imagick'
+            extensions: 'gd,imagick,:gmagick'
           - php: '8.0'
             package-release: 'dist'
-            extensions: 'gmagick'
+            extensions: 'gd,gmagick,:imagick'
           - php: '8.0'
             package-release: 'dist'
-            extensions: 'imagick'
-          - php: '8.4'
+            extensions: 'gd,imagick,:gmagick'
+          - php: '8.6'
             package-release: 'dist'
-            extensions: 'gmagick'
-          - php: '8.4'
+            extensions: 'gd,gmagick,:imagick'
+          - php: '8.6'
             package-release: 'dist'
-            extensions: 'imagick'
+            extensions: 'gd,imagick,:gmagick'
 
     steps:
       - name: Checkout repository
@@ -54,6 +54,25 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: exif,json,mbstring,dom,${{ matrix.extensions }}
+
+      - name: Verify image extensions
+        env:
+          IMAGE_EXTENSIONS: ${{ matrix.extensions }}
+        run: |
+          php -r '
+          $expected = explode(",", getenv("IMAGE_EXTENSIONS"));
+          foreach (["gmagick", "imagick"] as $extension) {
+              if (extension_loaded($extension) !== in_array($extension, $expected, true)) {
+                  fwrite(STDERR, "Unexpected extension state: $extension\n");
+                  exit(1);
+              }
+          }'
+
+      # PHP 7.1 uses Composer 2.2, which does not block insecure versions.
+      - name: Ignore known advisories on PHP 7.2-7.3
+        if: matrix.php == '7.2' || matrix.php == '7.3'
+        run: |
+          composer config --global audit.ignore GHSA-6c7p-58mg-f5jv GHSA-pj59-fvjc-74pp
 
       - name: Install composer dependencies
         uses: ramsey/composer-install@v3

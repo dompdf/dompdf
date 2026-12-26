@@ -113,6 +113,20 @@ abstract class AbstractFrameDecorator extends Frame
     public $is_split_off = false;
 
     /**
+     * Whether this frame or any of its descendants may hold layout state
+     * (positions, containing block, used style values, line boxes, counters,
+     * min/max caches, parent lookup caches). A frame that was never touched
+     * by layout is "pristine": resetting its descendants is a no-op, so
+     * `reset()` does not recurse into them. Without this, every page break
+     * walks the whole not-yet-laid-out remainder of the document, which
+     * makes pagination cost grow with pages × nodes (see dompdf/dompdf#3756,
+     * #3738).
+     *
+     * @var bool
+     */
+    protected $_dirty = false;
+
+    /**
      * Class constructor
      *
      * @param Frame $frame   The decoration target
@@ -177,6 +191,11 @@ abstract class AbstractFrameDecorator extends Frame
 
         if ($this instanceof Text) {
             $deco->trailingWs = $this->trailingWs;
+
+            if ($deco->trailingWs !== null) {
+                // The copy carries trimmed white space that a reset restores
+                $deco->mark_dirty();
+            }
         }
 
         return $deco;
@@ -205,6 +224,11 @@ abstract class AbstractFrameDecorator extends Frame
 
         if ($this instanceof Text) {
             $deco->trailingWs = $this->trailingWs;
+
+            if ($deco->trailingWs !== null) {
+                // The copy carries trimmed white space that a reset restores
+                $deco->mark_dirty();
+            }
         }
 
         foreach ($this->get_children() as $child) {
@@ -251,9 +275,37 @@ abstract class AbstractFrameDecorator extends Frame
         $this->_block_parent = null;
         $this->_positioned_parent = null;
 
-        // Reset all children
-        foreach ($this->get_children() as $child) {
-            $child->reset();
+        if ($this->_dirty) {
+            // Reset all children
+            foreach ($this->get_children() as $child) {
+                $child->reset();
+            }
+
+            $this->_dirty = false;
+        }
+    }
+
+    /**
+     * Mark this frame and all its ancestors as holding layout state, so that
+     * a later `reset()` does not skip them.
+     */
+    public function mark_dirty(): void
+    {
+        $frame = $this;
+        while ($frame instanceof AbstractFrameDecorator && !$frame->_dirty) {
+            $frame->_dirty = true;
+            $frame = $frame->get_parent();
+        }
+    }
+
+    /**
+     * A frame holding layout state that gets attached below this frame makes
+     * this frame (and its ancestors) dirty as well.
+     */
+    protected function inherit_dirty(Frame $child): void
+    {
+        if ($child instanceof AbstractFrameDecorator && $child->_dirty) {
+            $this->mark_dirty();
         }
     }
 
@@ -379,11 +431,13 @@ abstract class AbstractFrameDecorator extends Frame
 
     function set_containing_block($x = null, $y = null, $w = null, $h = null)
     {
+        $this->mark_dirty();
         $this->_frame->set_containing_block($x, $y, $w, $h);
     }
 
     function set_position($x = null, $y = null)
     {
+        $this->mark_dirty();
         $this->_frame->set_position($x, $y);
     }
 
@@ -404,6 +458,8 @@ abstract class AbstractFrameDecorator extends Frame
 
     function prepend_child(Frame $child, $update_node = true)
     {
+        $this->inherit_dirty($child);
+
         while ($child instanceof AbstractFrameDecorator) {
             $child = $child->_frame;
         }
@@ -413,6 +469,8 @@ abstract class AbstractFrameDecorator extends Frame
 
     function append_child(Frame $child, $update_node = true)
     {
+        $this->inherit_dirty($child);
+
         while ($child instanceof AbstractFrameDecorator) {
             $child = $child->_frame;
         }
@@ -422,6 +480,8 @@ abstract class AbstractFrameDecorator extends Frame
 
     function insert_child_before(Frame $new_child, Frame $ref, $update_node = true)
     {
+        $this->inherit_dirty($new_child);
+
         while ($new_child instanceof AbstractFrameDecorator) {
             $new_child = $new_child->_frame;
         }
@@ -435,6 +495,8 @@ abstract class AbstractFrameDecorator extends Frame
 
     function insert_child_after(Frame $new_child, Frame $ref, $update_node = true)
     {
+        $this->inherit_dirty($new_child);
+
         $insert_frame = $new_child;
         while ($insert_frame instanceof AbstractFrameDecorator) {
             $insert_frame = $insert_frame->_frame;
@@ -768,6 +830,10 @@ abstract class AbstractFrameDecorator extends Frame
         // Preserve the current counter values. This must be done after the
         // parent split, as counters get reset on frame reset
         $split->_counters = $this->_counters;
+
+        if ($split->_counters !== []) {
+            $split->mark_dirty();
+        }
     }
 
     /**
@@ -909,6 +975,7 @@ abstract class AbstractFrameDecorator extends Frame
      */
     final function reflow(?Block $block = null)
     {
+        $this->mark_dirty();
         // Uncomment this to see the frames before they're laid out, instead of
         // during rendering.
         //echo $this->_frame; flush();
@@ -920,6 +987,7 @@ abstract class AbstractFrameDecorator extends Frame
      */
     final public function get_min_max_width(): array
     {
+        $this->mark_dirty();
         return $this->_reflower->get_min_max_width();
     }
 }

@@ -33,9 +33,24 @@ class CPDFLocalPngImageTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (glob($this->directory . "/*") ?: [] as $file) {
-            unlink($file);
+        gc_collect_cycles();
+        if (!is_dir($this->directory)) {
+            return;
         }
+
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($this->directory, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+
+        foreach ($iterator as $item) {
+            if ($item->isDir()) {
+                rmdir($item->getPathname());
+            } else {
+                unlink($item->getPathname());
+            }
+        }
+
         rmdir($this->directory);
 
         parent::tearDown();

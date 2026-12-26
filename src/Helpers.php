@@ -811,17 +811,16 @@ class Helpers
     {
         static $cache = [];
 
+        defined('IMAGETYPE_SVG') or define('IMAGETYPE_SVG', 21);
         // Custom types
         $types = [
             IMAGETYPE_JPEG => "jpeg",
             IMAGETYPE_GIF  => "gif",
             IMAGETYPE_BMP  => "bmp",
             IMAGETYPE_PNG  => "png",
+            IMAGETYPE_SVG  => "svg",
             IMAGETYPE_WEBP => "webp"
         ];
-        if (defined('IMAGETYPE_SVG')) {
-            $types[IMAGETYPE_SVG] = "svg";
-        }
 
         if (isset($cache[$filename])) {
             return $cache[$filename];
@@ -835,11 +834,16 @@ class Helpers
             $mime = $parse_result['mime'] ?? null;
             $channels = $parse_result['channels'] ?? null;
             $bits = $parse_result['bits'] ?? null;
+
+            // normalize the mime type for BMP as getimagesize() may return image/x-bmp or image/x-ms-bmp depending on the PHP version.
+            if ($type === "bmp" && $mime !== "image/bmp") {
+                $mime = "image/bmp";
+            }
         }
 
+        $data = null;
         if ($width == null || $height == null) {
             [$data] = Helpers::getFileContent($filename, $context);
-
             if ($data !== null) {
                 if (substr($data, 0, 2) === "BM") {
                     $meta = unpack("vtype/Vfilesize/Vreserved/Voffset/Vheadersize/Vwidth/Vheight/vplanes/vbits/Vcompression/Vimagesize/Vxres/Vyres/Vcolors", $data);
@@ -860,6 +864,7 @@ class Helpers
                     [$width, $height] = $doc->getDimensions();
                     $width = (float) $width;
                     $height = (float) $height;
+                    $typeconst = IMAGETYPE_SVG;
                     $type = "svg";
                     if (defined('IMAGETYPE_SVG')) {
                         $typeconst = IMAGETYPE_SVG;
@@ -873,14 +878,19 @@ class Helpers
         }
 
         if ($width !== null && $height !== null) {
-            switch ($type) {
+            switch ($typeconst) {
                 case IMAGETYPE_BMP:
                     $channels = $channels > 0 ? $channels : 4;
                     $bits = $bits > 0 ? $bits : 24;
+                    break;
                 case IMAGETYPE_PNG:
                 case IMAGETYPE_WEBP:
                     $channels = $channels > 0 ? $channels : 4;
                     $bits = $bits > 0 ? $bits : 8;
+                    break;
+                case IMAGETYPE_SVG:
+                    $channels = 4;
+                    $bits = 32;
                     break;
                 default:
                     $channels = $channels > 0 ? $channels : 3;
@@ -889,7 +899,14 @@ class Helpers
             }
 
             // Memory in bytes
-            $bytes = $width * $height * $channels * ($bits / 8);
+            if ($typeconst === IMAGETYPE_SVG) {
+                if ($data === null) {
+                    [$data] = Helpers::getFileContent($filename, $context);
+                }
+                $bytes = strlen($data);
+            } else {
+                $bytes = $width * $height * $channels * ($bits / 8);
+            }
         }
 
         return $cache[$filename] = [$width ?? 0, $height ?? 0, $type, $typeconst, $mime, $channels ?? 4, $bits ?? 8, $bytes];
@@ -1080,8 +1097,10 @@ class Helpers
     /**
      * Gets the content of the file at the specified path using one of
      * the following methods, in preferential order:
-     *  - file_get_contents: if allow_url_fopen is true or the file is local
-     *  - curl: if allow_url_fopen is false and curl is available
+     *  - file_get_contents: if the file is local
+     *  - curl: if the file is remote (http/https) and curl is available
+     *  - file_get_contents: if the file is remote, curl is not usable, and
+     *    allow_url_fopen is true
      *
      * @param string $uri
      * @param resource $context
