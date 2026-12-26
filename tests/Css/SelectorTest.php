@@ -743,6 +743,28 @@ class SelectorTest extends TestCase
                 '<body><div title="multiple tokens"></div><div title=""></div></body>'
             ],
 
+            // non-ASCII characters
+            "non-ASCII class" => [
+                '.größe',
+                '<body><p class="gr&ouml;&szlig;e" data-match></p><p class="gr&ouml;&szlig;"></p></body>'
+            ],
+            "non-ASCII id" => [
+                '#straße',
+                '<body><p id="stra&szlig;e" data-match></p></body>'
+            ],
+            "non-ASCII class with nth-child" => [
+                '.größe:nth-child(2)',
+                '<body><p class="gr&ouml;&szlig;e"></p><p class="gr&ouml;&szlig;e" data-match></p></body>'
+            ],
+            "non-ASCII attribute value" => [
+                '[title="café"]',
+                '<body><p title="caf&eacute;" data-match></p></body>'
+            ],
+            "non-ASCII attribute $=" => [
+                '[title$="é"]',
+                '<body><p title="caf&eacute;" data-match></p><p title="cafe"></p></body>'
+            ],
+
             // escaped selector characteres
             "escaped classname characters" => [
                 '.w-\[var\(--sidebar-width\)\]',
