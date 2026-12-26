@@ -457,4 +457,55 @@ class CPDFTest extends TestCase
             $this->removeDirectory($dir);
         }
     }
+
+    public static function repeatedOutputFontMapProvider(): array
+    {
+        return [
+            [false, false],
+            [false, true],
+            [true, false],
+            [true, true],
+        ];
+    }
+
+    /**
+     * @dataProvider repeatedOutputFontMapProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('repeatedOutputFontMapProvider')]
+    public function testRepeatedOutputKeepsFontCharacterMap(bool $subset, bool $compress): void
+    {
+        if (!function_exists("gzuncompress")) {
+            $this->markTestSkipped("Zlib is required to inspect the font character map.");
+        }
+
+        $dir = sys_get_temp_dir() . "/dompdf_test_" . uniqid();
+        $this->directories[] = $dir;
+        mkdir($dir);
+
+        $dompdf = new Dompdf([
+            "fontCache" => $dir,
+            "isFontSubsettingEnabled" => $subset,
+        ]);
+        $canvas = new CPDF("letter", "portrait", $dompdf);
+        $font = $dompdf->getFontMetrics()->getFont("DejaVu Sans");
+        $canvas->text(10, 10, "I have a custom font.", $font, 12);
+        $firstMap = null;
+
+        for ($i = 0; $i < 3; $i++) {
+            $output = $canvas->output(["compress" => $compress]);
+            $this->assertSame(1, preg_match("~/CIDToGIDMap (\d+) 0 R~", $output, $reference));
+            $this->assertSame(1, preg_match(
+                "~\n" . $reference[1] . " 0 obj\n.*?stream\n(.*?)\nendstream~s",
+                $output,
+                $matches
+            ));
+
+            if ($firstMap === null) {
+                $firstMap = $matches[1];
+                $this->assertNotFalse(gzuncompress($firstMap));
+            } else {
+                $this->assertTrue($firstMap === $matches[1], "Font character map changed on output " . ($i + 1));
+            }
+        }
+    }
 }
