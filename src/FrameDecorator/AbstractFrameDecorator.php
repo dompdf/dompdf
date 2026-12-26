@@ -36,6 +36,15 @@ abstract class AbstractFrameDecorator extends Frame
     public $_counters = [];
 
     /**
+     * The frames holding the counters this frame has incremented, by counter
+     * id. Needed to revert the increments, as a counter with the same name
+     * might have been created in a closer scope in the meantime.
+     *
+     * @var AbstractFrameDecorator[]
+     */
+    private $_incremented_counter_frames = [];
+
+    /**
      * The root node of the DOM tree
      *
      * @var Frame
@@ -856,12 +865,20 @@ abstract class AbstractFrameDecorator extends Frame
     }
 
     /**
+     * Revert increments previously made through `increment_counters`.
+     *
      * @param array $counters
      */
     public function decrement_counters(array $counters): void
     {
         foreach ($counters as $id => $increment) {
-            $this->increment_counter($id, $increment * -1);
+            $counter_frame = $this->_incremented_counter_frames[$id]
+                ?? $this->lookup_counter_frame($id, true);
+
+            // The counter is gone if the frame holding it has been reset
+            if (isset($counter_frame->_counters[$id])) {
+                $counter_frame->_counters[$id] -= $increment;
+            }
         }
     }
 
@@ -883,6 +900,7 @@ abstract class AbstractFrameDecorator extends Frame
     {
         $counter_frame = $this->lookup_counter_frame($id, true);
         $counter_frame->_counters[$id] += $increment;
+        $this->_incremented_counter_frames[$id] = $counter_frame;
     }
 
     /**
