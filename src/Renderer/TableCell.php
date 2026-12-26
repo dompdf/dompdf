@@ -18,6 +18,13 @@ use Dompdf\FrameDecorator\Table;
 class TableCell extends Block
 {
     /**
+     * The inner borders which have been drawn already in the collapsed model.
+     *
+     * @var bool[][][][] By table frame ID, orientation, row, and column.
+     */
+    private $drawnBorders = [];
+
+    /**
      * @param Frame $frame
      */
     function render(Frame $frame)
@@ -50,12 +57,9 @@ class TableCell extends Block
                 return;
             }
 
-            // Render the background to the padding box, as the cells are
-            // rendered individually one after another, and we don't want the
-            // background to overlap an adjacent border
-            $padding_box = $frame->get_padding_box();
+            $background_box = $this->get_collapsed_background_box($frame, $table);
 
-            $this->_render_background($frame, $padding_box);
+            $this->_render_background($frame, $background_box);
             $this->_render_collapsed_border($frame, $table);
 
             // FIXME: Outline should be drawn over other cells
@@ -65,6 +69,72 @@ class TableCell extends Block
         $this->addNamedDest($node);
         $this->addHyperlink($node, $border_box);
         $this->debugBlockLayout($frame, "red", false);
+    }
+
+    /**
+     * Get the background area of a cell in the collapsed model.
+     *
+     * This is the padding box, extended to the center of the border on each
+     * side where the background is visible through the border. A side is not
+     * extended if the background would overlap an opaque border, or a border
+     * which has been drawn already by an adjacent cell, e.g. one with a rowspan.
+     *
+     * @param Frame $frame
+     * @param Table $table
+     *
+     * @return float[]
+     */
+    private function get_collapsed_background_box(Frame $frame, Table $table): array
+    {
+        $style = $frame->get_style();
+        $cellmap = $table->get_cellmap();
+        $cells = $cellmap->get_spanned_cells($frame);
+        $drawn = $this->drawnBorders[$table->get_id()] ?? [];
+        $top_row = min($cells["rows"]);
+        $bottom_row = max($cells["rows"]);
+        $left_col = min($cells["columns"]);
+        $right_col = max($cells["columns"]);
+        $top = $right = $bottom = $left = true;
+
+        foreach ($cells["columns"] as $j) {
+            $top = $top && $this->is_see_through($cellmap->get_border_properties($top_row, $j)["top"]);
+            $bottom = $bottom && !isset($drawn["horizontal"][$bottom_row + 1][$j])
+                && $this->is_see_through($cellmap->get_border_properties($bottom_row, $j)["bottom"]);
+        }
+
+        foreach ($cells["rows"] as $i) {
+            $left = $left && $this->is_see_through($cellmap->get_border_properties($i, $left_col)["left"]);
+            $right = $right && !isset($drawn["vertical"][$i][$right_col + 1])
+                && $this->is_see_through($cellmap->get_border_properties($i, $right_col)["right"]);
+        }
+
+        $top_width = $top ? (float) $style->border_top_width : 0.0;
+        $right_width = $right ? (float) $style->border_right_width : 0.0;
+        $bottom_width = $bottom ? (float) $style->border_bottom_width : 0.0;
+        $left_width = $left ? (float) $style->border_left_width : 0.0;
+
+        [$x, $y, $w, $h] = $frame->get_padding_box();
+
+        return [
+            $x - $left_width,
+            $y - $top_width,
+            $w + $left_width + $right_width,
+            $h + $top_width + $bottom_width
+        ];
+    }
+
+    /**
+     * Whether the background is visible through the given border.
+     *
+     * @param array $border
+     *
+     * @return bool
+     */
+    private function is_see_through(array $border): bool
+    {
+        return $border["width"] <= 0
+            || in_array($border["style"], ["dashed", "dotted", "double"], true)
+            || ($border["color"]["alpha"] ?? 1) < 1;
     }
 
     /**
@@ -113,6 +183,7 @@ class TableCell extends Block
 
                 $method = "_border_" . $bp["top"]["style"];
                 $this->$method($x, $y, $w, $bp["top"]["color"], $widths, "top", "square");
+                $this->drawnBorders[$table->get_id()]["horizontal"][$i][$j] = true;
             }
 
             if ($draw_bottom) {
@@ -164,6 +235,7 @@ class TableCell extends Block
 
                 $method = "_border_" . $bp["left"]["style"];
                 $this->$method($x, $y, $h, $bp["left"]["color"], $widths, "left", "square");
+                $this->drawnBorders[$table->get_id()]["vertical"][$i][$j] = true;
             }
 
             if ($draw_right) {
