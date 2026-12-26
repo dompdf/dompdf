@@ -19,6 +19,7 @@ use Dompdf\Frame;
 use Dompdf\Frame\Factory;
 use Dompdf\FrameDecorator\AbstractFrameDecorator;
 use Dompdf\FrameDecorator\Block;
+use Dompdf\Helpers;
 
 /**
  * Base reflower class
@@ -306,6 +307,116 @@ abstract class AbstractFrameReflower
     abstract function reflow(?Block $block = null);
 
     /**
+     * Convert a specified width to the width of the content box, according to
+     * the `box-sizing` property.
+     *
+     * @param float      $width
+     * @param float|null $cbw   Width of the containing block.
+     *
+     * @return float
+     */
+    protected function get_content_box_width(float $width, ?float $cbw): float
+    {
+        $style = $this->_frame->get_style();
+
+        if ($style->box_sizing !== "border-box") {
+            return $width;
+        }
+
+        return max(0.0, $width - (float) $style->length_in_pt([
+            $style->padding_left,
+            $style->padding_right,
+            $style->border_left_width,
+            $style->border_right_width
+        ], $cbw ?? 0));
+    }
+
+    /**
+     * Convert a specified height to the height of the content box, according to
+     * the `box-sizing` property.
+     *
+     * @param float $height
+     *
+     * @return float
+     */
+    protected function get_content_box_height(float $height): float
+    {
+        $style = $this->_frame->get_style();
+
+        if ($style->box_sizing !== "border-box") {
+            return $height;
+        }
+
+        return max(0.0, $height - (float) $style->length_in_pt([
+            $style->padding_top,
+            $style->padding_bottom,
+            $style->border_top_width,
+            $style->border_bottom_width
+        ], $this->_frame->get_containing_block("w") ?? 0));
+    }
+
+    /**
+     * Get the value of the `width` or `height` property to resolve.
+     *
+     * A used value is the size of the content box already, and must not be
+     * converted again.
+     *
+     * @param string $prop
+     *
+     * @return float|string
+     */
+    private function get_unresolved_size(string $prop)
+    {
+        $style = $this->_frame->get_style();
+
+        return $style->box_sizing === "border-box" ? $style->computed($prop) : $style->$prop;
+    }
+
+    /**
+     * Resolve the `width` property.
+     *
+     * Resolves to `auto` if a percentage and the containing-block width is not
+     * defined.
+     *
+     * @param float|null $cbw Width of the containing block.
+     *
+     * @return float|string
+     */
+    protected function resolve_width(?float $cbw)
+    {
+        $style = $this->_frame->get_style();
+        $width = $this->get_unresolved_size("width");
+
+        if ($width === "auto" || ($cbw === null && Helpers::is_percent($width))) {
+            return "auto";
+        }
+
+        return $this->get_content_box_width((float) $style->length_in_pt($width, $cbw ?? 0), $cbw);
+    }
+
+    /**
+     * Resolve the `height` property.
+     *
+     * Resolves to `auto` if a percentage and the containing-block height is not
+     * defined.
+     *
+     * @param float|null $cbh Height of the containing block.
+     *
+     * @return float|string
+     */
+    protected function resolve_height(?float $cbh)
+    {
+        $style = $this->_frame->get_style();
+        $height = $this->get_unresolved_size("height");
+
+        if ($height === "auto" || ($cbh === null && Helpers::is_percent($height))) {
+            return "auto";
+        }
+
+        return $this->get_content_box_height((float) $style->length_in_pt($height, $cbh ?? 0));
+    }
+
+    /**
      * Resolve the `min-width` property.
      *
      * Resolves to 0 if not set or if a percentage and the containing-block
@@ -321,7 +432,7 @@ abstract class AbstractFrameReflower
         $min_width = $style->min_width;
 
         return $min_width !== "auto"
-            ? $style->length_in_pt($min_width, $cbw ?? 0)
+            ? $this->get_content_box_width($style->length_in_pt($min_width, $cbw ?? 0), $cbw)
             : 0.0;
     }
 
@@ -341,7 +452,7 @@ abstract class AbstractFrameReflower
         $max_width = $style->max_width;
 
         return $max_width !== "none"
-            ? $style->length_in_pt($max_width, $cbw ?? INF)
+            ? $this->get_content_box_width($style->length_in_pt($max_width, $cbw ?? INF), $cbw)
             : INF;
     }
 
@@ -361,7 +472,7 @@ abstract class AbstractFrameReflower
         $min_height = $style->min_height;
 
         return $min_height !== "auto"
-            ? $style->length_in_pt($min_height, $cbh ?? 0)
+            ? $this->get_content_box_height($style->length_in_pt($min_height, $cbh ?? 0))
             : 0.0;
     }
 
@@ -381,7 +492,7 @@ abstract class AbstractFrameReflower
         $max_height = $style->max_height;
 
         return $max_height !== "none"
-            ? $style->length_in_pt($style->max_height, $cbh ?? INF)
+            ? $this->get_content_box_height($style->length_in_pt($max_height, $cbh ?? INF))
             : INF;
     }
 
