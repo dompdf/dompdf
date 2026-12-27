@@ -178,8 +178,6 @@ class Table extends AbstractFrameDecorator
     /**
      * Check for text nodes between valid table children that only contain white
      * space, except if white space is to be preserved.
-     *
-     * @return bool
      */
     private function isEmptyTextNode(AbstractFrameDecorator $frame): bool
     {

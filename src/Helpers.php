@@ -208,7 +208,6 @@ class Helpers
      * @param int|string $num
      *
      * @throws Exception
-     * @return string
      */
     public static function dec2roman($num): string
     {
@@ -256,7 +255,6 @@ class Helpers
      * @param int|string $num
      *
      * @throws Exception
-     * @return string
      */
     public static function dec2base26($num): string
     {
@@ -318,8 +316,6 @@ class Helpers
      * Restrict a length to the given range.
      *
      * If min > max, the result is min.
-     *
-     * @return float
      */
     public static function clamp(float $length, float $min, float $max): float
     {
@@ -330,8 +326,6 @@ class Helpers
      * Determines whether $value is a percentage or not
      *
      * @param string|float|int $value
-     *
-     * @return bool
      */
     public static function is_percent($value): bool
     {
@@ -1247,9 +1241,6 @@ class Helpers
         return [$content, $headers];
     }
 
-    /**
-     * @return string
-     */
     public static function mb_ucwords(string $str): string
     {
         $max_len = mb_strlen($str, "UTF-8");
@@ -1285,8 +1276,6 @@ class Helpers
      * The implementation relies on the fact that we are neither dealing with
      * very large, nor with very small numbers in layout. Adapted from
      * https://floating-point-gui.de/errors/comparison/.
-     *
-     * @return bool
      */
     public static function lengthEqual(float $a, float $b): bool
     {

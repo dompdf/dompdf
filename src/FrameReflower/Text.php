@@ -66,8 +66,6 @@ class Text extends AbstractFrameReflower
      *
      * * http://www.w3.org/TR/CSS21/text.html#propdef-text-transform
      * * http://www.w3.org/TR/CSS21/text.html#propdef-white-space
-     *
-     * @return string
      */
     protected function pre_process_text(string $text): string
     {

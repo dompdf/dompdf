@@ -1033,8 +1033,6 @@ abstract class AbstractRenderer
      *
      * The base pattern is adjusted so that it fits the given line length
      * symmetrically.
-     *
-     * @return array
      */
     protected function dashPattern(string $style, float $width, float $length): array
     {

@@ -68,9 +68,6 @@ class ListBullet extends AbstractRenderer
         return $cache[$type] = "$text.";
     }
 
-    /**
-     * @return string
-     */
     private function make_counter(int $n, string $type, ?int $pad = null): string
     {
         $text = "";

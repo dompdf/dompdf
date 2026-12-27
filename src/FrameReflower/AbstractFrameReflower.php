@@ -246,8 +246,6 @@ abstract class AbstractFrameReflower
      * Get the combined (collapsed) length of two adjoining margins.
      *
      * See http://www.w3.org/TR/CSS21/box.html#collapsing-margins.
-     *
-     * @return float
      */
     private function get_collapsed_margin_length(float $l1, float $l2): float
     {
@@ -306,8 +304,6 @@ abstract class AbstractFrameReflower
      * width is not defined.
      *
      * @param float|null $cbw Width of the containing block.
-     *
-     * @return float
      */
     protected function resolve_min_width(?float $cbw): float
     {
@@ -326,8 +322,6 @@ abstract class AbstractFrameReflower
      * width is not defined.
      *
      * @param float|null $cbw Width of the containing block.
-     *
-     * @return float
      */
     protected function resolve_max_width(?float $cbw): float
     {
@@ -346,8 +340,6 @@ abstract class AbstractFrameReflower
      * height is not defined.
      *
      * @param float|null $cbh Height of the containing block.
-     *
-     * @return float
      */
     protected function resolve_min_height(?float $cbh): float
     {
@@ -366,8 +358,6 @@ abstract class AbstractFrameReflower
      * height is not defined.
      *
      * @param float|null $cbh Height of the containing block.
-     *
-     * @return float
      */
     protected function resolve_max_height(?float $cbh): float
     {

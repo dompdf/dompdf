@@ -238,8 +238,6 @@ abstract class AbstractFrameDecorator extends Frame
 
     /**
      * Create an anonymous child frame, inheriting styles from this frame.
-     *
-     * @return AbstractFrameDecorator
      */
     public function create_anonymous_child(string $node_name, string $display): AbstractFrameDecorator
     {
@@ -860,8 +858,6 @@ abstract class AbstractFrameDecorator extends Frame
 
     /**
      * @param bool   $auto_reset Instantiate a new counter if none with the given name is in scope.
-     *
-     * @return AbstractFrameDecorator|null
      */
     public function lookup_counter_frame(
         string $id = self::DEFAULT_COUNTER,
@@ -886,8 +882,6 @@ abstract class AbstractFrameDecorator extends Frame
     }
 
     /**
-     * @return string
-     *
      * TODO: What version is the best : this one or the one in ListBullet ?
      */
     public function counter_value(string $id = self::DEFAULT_COUNTER, string $type = "decimal"): string
@@ -943,9 +937,6 @@ abstract class AbstractFrameDecorator extends Frame
         $this->_reflower->reflow($block);
     }
 
-    /**
-     * @return array
-     */
     final public function get_min_max_width(): array
     {
         $this->mark_dirty();

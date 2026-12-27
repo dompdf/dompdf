@@ -40,8 +40,6 @@ class Factory
      *
      * @param Frame  $root   The frame to decorate
      * @param Dompdf $dompdf The dompdf instance
-     *
-     * @return PageFrameDecorator
      */
     public static function decorate_root(Frame $root, Dompdf $dompdf): PageFrameDecorator
     {
@@ -248,8 +246,6 @@ class Factory
      * Creates Positioners
      *
      * @param string $type Type of positioner to use
-     *
-     * @return AbstractPositioner
      */
     protected static function getPositionerInstance(string $type): AbstractPositioner
     {

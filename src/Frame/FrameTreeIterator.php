@@ -45,25 +45,16 @@ class FrameTreeIterator implements Iterator
         $this->_num = 0;
     }
 
-    /**
-     * @return bool
-     */
     public function valid(): bool
     {
         return count($this->_stack) > 0;
     }
 
-    /**
-     * @return int
-     */
     public function key(): int
     {
         return $this->_num;
     }
 
-    /**
-     * @return Frame
-     */
     public function current(): Frame
     {
         return end($this->_stack);

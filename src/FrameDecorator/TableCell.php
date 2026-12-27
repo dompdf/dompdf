@@ -37,9 +37,6 @@ class TableCell extends BlockFrameDecorator
         $this->content_height = 0.0;
     }
 
-    /**
-     * @return float
-     */
     public function get_content_height(): float
     {
         return $this->content_height;

@@ -248,7 +248,6 @@ class Page extends AbstractFrameDecorator
      *
      * @param float $childPos The top margin or line-box edge of the child content.
      * @param Frame $frame The parent frame to check.
-     * @return bool
      */
     protected function hasGap(float $childPos, Frame $frame): bool
     {
@@ -541,8 +540,6 @@ class Page extends AbstractFrameDecorator
      * Whether $frame is followed by rendered in-flow content within its parent.
      * Out-of-flow frames (absolute, fixed, floated) and collapsible whitespace
      * between or after blocks do not count.
-     *
-     * @return bool
      */
     protected function is_followed_by_content(Frame $frame): bool
     {

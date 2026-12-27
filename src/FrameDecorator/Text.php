@@ -84,9 +84,6 @@ class Text extends AbstractFrameDecorator
 
     // Accessor methods
 
-    /**
-     * @return float
-     */
     public function get_text_spacing(): float
     {
         return $this->text_spacing;
@@ -126,8 +123,6 @@ class Text extends AbstractFrameDecorator
      * start at the top and bottom of the content area, not the
      * 'line-height'. But only the 'line-height' is used to calculate the
      * height of the line box.
-     *
-     * @return float
      */
     public function get_margin_height(): float
     {
@@ -157,8 +152,6 @@ class Text extends AbstractFrameDecorator
 
     /**
      * Recalculate the text width
-     *
-     * @return float
      */
     public function recalculate_width(): float
     {
@@ -182,8 +175,6 @@ class Text extends AbstractFrameDecorator
      * text is added as a sibling frame following this one and is returned.
      *
      * @param bool $split_parent Whether to split parent inline frames.
-     *
-     * @return Text|null
      */
     function split_text(int $offset, bool $split_parent = true): ?self
     {

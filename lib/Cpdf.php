@@ -5016,8 +5016,6 @@ EOT;
 
     /**
      * return the height in units of the current font in the given size
-     *
-     * @return float
      */
     public function getFontHeight(float $size): float
     {
@@ -5050,9 +5048,6 @@ EOT;
         return $size * $h / 1000;
     }
 
-    /**
-     * @return float
-     */
     public function getFontXHeight(float $size): float
     {
         if (!$this->numFonts) {
@@ -5075,8 +5070,6 @@ EOT;
      * return the font descender, this will normally return a negative number
      * if you add this number to the baseline, you get the level of the bottom of the font
      * it is in the pdf user units
-     *
-     * @return float
      */
     public function getFontDescender(float $size): float
     {
@@ -5443,8 +5436,6 @@ EOT;
     /**
      * calculate how wide a given text string will be on a page, at a given size.
      * this can be called externally, but is also used by the other class functions
-     *
-     * @return float
      */
     public function getTextWidth(float $size, string $text, float $wordSpacing = 0.0, float $charSpacing = 0.0): float
     {

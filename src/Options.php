@@ -813,9 +813,6 @@ class Options
         return $this->defaultPaperSize;
     }
 
-    /**
-     * @return string
-     */
     public function getDefaultPaperOrientation(): string
     {
         return $this->defaultPaperOrientation;

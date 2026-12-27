@@ -294,8 +294,6 @@ class FontMetrics
      * @param float  $size        The font size, in points
      * @param float  $wordSpacing Word spacing, if any
      * @param float  $charSpacing Char spacing, if any
-     *
-     * @return float
      */
     public function getTextWidth(string $text, $font, float $size, float $wordSpacing = 0.0, float $charSpacing = 0.0): float
     {
@@ -341,7 +339,6 @@ class FontMetrics
      * @param string $subtype         The font subtype (italic, bold, etc.)
      * @param int    $count           The number of matches to return
      * @param bool   $returnSubstring Should the actual matched text be returned
-     * @return array
      */
     public function mapTextToFonts(string $text, array $fontFamilies, string $subtype = "normal", int $count = -1, bool $returnSubstring = false): array
     {
@@ -414,8 +411,6 @@ class FontMetrics
      *
      * @param string $font The font file to use
      * @param float  $size The font size, in points
-     *
-     * @return float
      */
     public function getFontHeight($font, float $size): float
     {
@@ -427,8 +422,6 @@ class FontMetrics
      *
      * @param string $font The font file to use
      * @param float  $size The font size, in points
-     *
-     * @return float
      */
     public function getFontBaseline($font, float $size): float
     {

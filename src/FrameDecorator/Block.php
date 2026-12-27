@@ -106,9 +106,6 @@ class Block extends AbstractFrameDecorator
         }
     }
 
-    /**
-     * @return LineBox|null
-     */
     public function add_frame_to_line(Frame $frame): ?LineBox
     {
         $current_line = $this->_line_boxes[$this->_cl];

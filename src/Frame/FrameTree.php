@@ -123,7 +123,6 @@ class FrameTree implements IteratorAggregate
      * Returns a post-order iterator for all frames in the tree
      *
      * @deprecated Iterate the tree directly instead
-     * @return FrameTreeIterator
      */
     public function get_frames(): FrameTreeIterator
     {
@@ -132,8 +131,6 @@ class FrameTree implements IteratorAggregate
 
     /**
      * Returns a post-order iterator for all frames in the tree
-     *
-     * @return FrameTreeIterator
      */
     public function getIterator(): FrameTreeIterator
     {

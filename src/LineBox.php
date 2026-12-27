@@ -251,17 +251,11 @@ class LineBox
         }
     }
 
-    /**
-     * @return float
-     */
     public function get_width(): float
     {
         return $this->left + $this->w + $this->right;
     }
 
-    /**
-     * @return Block
-     */
     public function get_block_frame(): Block
     {
         return $this->_block_frame;
@@ -275,9 +269,6 @@ class LineBox
         return $this->_frames;
     }
 
-    /**
-     * @return bool
-     */
     public function is_empty(): bool
     {
         return $this->_frames === [];
@@ -392,8 +383,6 @@ class LineBox
 
     /**
      * Recalculate LineBox width based on the contained frames total width.
-     *
-     * @return float
      */
     public function recalculate_width(): float
     {
