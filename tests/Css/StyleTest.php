@@ -1196,7 +1196,6 @@ class StyleTest extends TestCase
     }
 
     /**
-     * @param string               $value
      * @param ContentPart[]|string $expected
      *
      * @dataProvider contentProvider

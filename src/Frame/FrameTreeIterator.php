@@ -33,9 +33,6 @@ class FrameTreeIterator implements Iterator
      */
     protected $_num;
 
-    /**
-     * @param Frame $root
-     */
     public function __construct(Frame $root)
     {
         $this->_stack[] = $this->_root = $root;

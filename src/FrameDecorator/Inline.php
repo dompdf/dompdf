@@ -20,8 +20,6 @@ class Inline extends AbstractFrameDecorator
 
     /**
      * Inline constructor.
-     * @param Frame $frame
-     * @param Dompdf $dompdf
      */
     function __construct(Frame $frame, Dompdf $dompdf)
     {

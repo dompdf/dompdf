@@ -434,9 +434,6 @@ interface Canvas
 
     /**
      * Sets the opacity
-     *
-     * @param float  $opacity
-     * @param string $mode
      */
     public function set_opacity(float $opacity, string $mode = "Normal"): void;
 

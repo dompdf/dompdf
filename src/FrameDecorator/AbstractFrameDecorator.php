@@ -170,8 +170,6 @@ abstract class AbstractFrameDecorator extends Frame
     /**
      * Return a copy of this frame with $node as its node
      *
-     * @param DOMNode $node
-     *
      * @return AbstractFrameDecorator
      */
     function copy(DOMNode $node)
@@ -240,9 +238,6 @@ abstract class AbstractFrameDecorator extends Frame
 
     /**
      * Create an anonymous child frame, inheriting styles from this frame.
-     *
-     * @param string $node_name
-     * @param string $display
      *
      * @return AbstractFrameDecorator
      */
@@ -672,9 +667,6 @@ abstract class AbstractFrameDecorator extends Frame
         return $this->_reflower;
     }
 
-    /**
-     * @param Frame $root
-     */
     function set_root(Frame $root)
     {
         $this->_root = $root;
@@ -747,8 +739,6 @@ abstract class AbstractFrameDecorator extends Frame
      * $child are added to the clone.  The clone is then passed to the
      * current frame's parent->split() method.
      *
-     * @param Frame|null $child
-     * @param bool $page_break
      * @param bool $forced Whether the page break is forced.
      *
      * @throws Exception
@@ -836,9 +826,6 @@ abstract class AbstractFrameDecorator extends Frame
         }
     }
 
-    /**
-     * @param array $counters
-     */
     public function reset_counters(array $counters): void
     {
         foreach ($counters as $id => $value) {
@@ -846,18 +833,11 @@ abstract class AbstractFrameDecorator extends Frame
         }
     }
 
-    /**
-     * @param string $id
-     * @param int    $value
-     */
     public function reset_counter(string $id = self::DEFAULT_COUNTER, int $value = 0): void
     {
         $this->get_parent()->_counters[$id] = $value;
     }
 
-    /**
-     * @param array $counters
-     */
     public function decrement_counters(array $counters): void
     {
         foreach ($counters as $id => $increment) {
@@ -865,9 +845,6 @@ abstract class AbstractFrameDecorator extends Frame
         }
     }
 
-    /**
-     * @param array $counters
-     */
     public function increment_counters(array $counters): void
     {
         foreach ($counters as $id => $increment) {
@@ -875,10 +852,6 @@ abstract class AbstractFrameDecorator extends Frame
         }
     }
 
-    /**
-     * @param string $id
-     * @param int    $increment
-     */
     public function increment_counter(string $id = self::DEFAULT_COUNTER, int $increment = 1): void
     {
         $counter_frame = $this->lookup_counter_frame($id, true);
@@ -886,7 +859,6 @@ abstract class AbstractFrameDecorator extends Frame
     }
 
     /**
-     * @param string $id
      * @param bool   $auto_reset Instantiate a new counter if none with the given name is in scope.
      *
      * @return AbstractFrameDecorator|null
@@ -914,9 +886,6 @@ abstract class AbstractFrameDecorator extends Frame
     }
 
     /**
-     * @param string $id
-     * @param string $type
-     *
      * @return string
      *
      * TODO: What version is the best : this one or the one in ListBullet ?
@@ -960,19 +929,11 @@ abstract class AbstractFrameDecorator extends Frame
         $this->_positioner->position($this);
     }
 
-    /**
-     * @param float $offset_x
-     * @param float $offset_y
-     * @param bool  $ignore_self
-     */
     final function move(float $offset_x, float $offset_y, bool $ignore_self = false): void
     {
         $this->_positioner->move($this, $offset_x, $offset_y, $ignore_self);
     }
 
-    /**
-     * @param Block|null $block
-     */
     final function reflow(?Block $block = null)
     {
         $this->mark_dirty();

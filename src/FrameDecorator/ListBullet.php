@@ -39,8 +39,6 @@ class ListBullet extends AbstractFrameDecorator
 
     /**
      * ListBullet constructor.
-     * @param Frame $frame
-     * @param Dompdf $dompdf
      */
     function __construct(Frame $frame, Dompdf $dompdf)
     {

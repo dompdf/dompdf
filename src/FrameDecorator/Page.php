@@ -62,7 +62,6 @@ class Page extends AbstractFrameDecorator
      * Class constructor
      *
      * @param Frame $frame the frame to decorate
-     * @param Dompdf $dompdf
      */
     function __construct(Frame $frame, Dompdf $dompdf)
     {
@@ -543,7 +542,6 @@ class Page extends AbstractFrameDecorator
      * Out-of-flow frames (absolute, fixed, floated) and collapsible whitespace
      * between or after blocks do not count.
      *
-     * @param Frame $frame
      * @return bool
      */
     protected function is_followed_by_content(Frame $frame): bool
@@ -766,8 +764,6 @@ class Page extends AbstractFrameDecorator
 
     /**
      * Add a floating frame
-     *
-     * @param Frame $frame
      */
     function add_floating_frame(Frame $frame)
     {
@@ -782,16 +778,12 @@ class Page extends AbstractFrameDecorator
         return $this->_floating_frames;
     }
 
-    /**
-     * @param $key
-     */
     public function remove_floating_frame($key)
     {
         unset($this->_floating_frames[$key]);
     }
 
     /**
-     * @param Frame $child
      * @return int|mixed
      */
     public function get_lowest_float_offset(Frame $child)

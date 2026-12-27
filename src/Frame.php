@@ -612,8 +612,6 @@ class Frame
     }
 
     /**
-     * @param float|null $opacity
-     *
      * @return float
      */
     public function get_opacity(?float $opacity = null): float
@@ -651,18 +649,12 @@ class Frame
         }
     }
 
-    /**
-     * @param Style $style
-     */
     public function set_style(Style $style): void
     {
         // $style->set_frame($this);
         $this->_style = $style;
     }
 
-    /**
-     * @param FrameDecorator\AbstractFrameDecorator $decorator
-     */
     public function set_decorator(FrameDecorator\AbstractFrameDecorator $decorator)
     {
         $this->_decorator = $decorator;
@@ -721,9 +713,6 @@ class Frame
         }
     }
 
-    /**
-     * @param float $opacity
-     */
     public function set_opacity(float $opacity): void
     {
         $parent = $this->get_parent();
@@ -731,9 +720,6 @@ class Frame
         $this->_opacity = $base_opacity * $opacity;
     }
 
-    /**
-     * @param LineBox $line
-     */
     public function set_containing_line(LineBox $line)
     {
         $this->_containing_line = $line;
@@ -1104,7 +1090,6 @@ class Frame
     /**
      * Remove a child frame
      *
-     * @param Frame $child
      * @param bool  $update_node Whether or not to remove the DOM node
      *
      * @throws Exception

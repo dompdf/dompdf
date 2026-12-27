@@ -55,7 +55,6 @@ abstract class AbstractFrameReflower
 
     /**
      * AbstractFrameReflower constructor.
-     * @param AbstractFrameDecorator $frame
      */
     function __construct(AbstractFrameDecorator $frame)
     {
@@ -248,9 +247,6 @@ abstract class AbstractFrameReflower
      *
      * See http://www.w3.org/TR/CSS21/box.html#collapsing-margins.
      *
-     * @param float $l1
-     * @param float $l2
-     *
      * @return float
      */
     private function get_collapsed_margin_length(float $l1, float $l2): float
@@ -301,9 +297,6 @@ abstract class AbstractFrameReflower
         }
     }
 
-    /**
-     * @param Block|null $block
-     */
     abstract function reflow(?Block $block = null);
 
     /**

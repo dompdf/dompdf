@@ -797,7 +797,6 @@ class Options
     }
 
     /**
-     * @param string $defaultPaperOrientation
      * @return $this
      */
     public function setDefaultPaperOrientation(string $defaultPaperOrientation): self

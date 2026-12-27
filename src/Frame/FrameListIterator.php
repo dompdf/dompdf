@@ -39,9 +39,6 @@ class FrameListIterator implements Iterator
      */
     protected $num;
 
-    /**
-     * @param Frame $frame
-     */
     public function __construct(Frame $frame)
     {
         $this->parent = $frame;

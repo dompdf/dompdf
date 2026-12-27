@@ -295,8 +295,6 @@ class FrameTree implements IteratorAggregate
     }
 
     /**
-     * @param DOMElement $node
-     * @param DOMElement $new_node
      * @param string $pos
      *
      * @return mixed

@@ -205,9 +205,6 @@ class AttributeTranslator
         11 => "60pt",
     ];
 
-    /**
-     * @param Frame $frame
-     */
     static function translate_attributes(Frame $frame)
     {
         $node = $frame->get_node();
@@ -251,7 +248,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMNode $node
      * @param string $target
      * @param string $value
      *
@@ -267,7 +263,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $new_style
      */
     static function append_style(\DOMElement $node, $new_style)
@@ -279,8 +274,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMNode $node
-     *
      * @return \DOMNodeList|\DOMElement[]
      */
     protected static function get_cell_list(\DOMNode $node)
@@ -322,7 +315,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return string
@@ -335,7 +327,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return string
@@ -378,7 +369,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return null
@@ -395,7 +385,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return string
@@ -406,7 +395,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return string
@@ -425,7 +413,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return null|string
@@ -475,7 +462,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return string
@@ -489,7 +475,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return null|string
@@ -526,7 +511,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return null|string
@@ -543,7 +527,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return null
@@ -560,7 +543,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return null
@@ -577,7 +559,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return null
@@ -595,7 +576,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return null
@@ -613,7 +593,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return null
@@ -628,7 +607,6 @@ class AttributeTranslator
     }
 
     /**
-     * @param \DOMElement $node
      * @param string $value
      *
      * @return string

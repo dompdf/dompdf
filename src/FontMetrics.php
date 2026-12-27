@@ -275,9 +275,6 @@ class FontMetrics
     }
 
     /**
-     * @param $text
-     * @param $font
-     * @param $size
      * @param float $word_spacing
      * @param float $char_spacing
      * @return float
@@ -404,8 +401,6 @@ class FontMetrics
     }
 
     /**
-     * @param $font
-     * @param $size
      * @return float
      * @deprecated
      */
@@ -441,7 +436,6 @@ class FontMetrics
     }
 
     /**
-     * @param $family_raw
      * @param string $subtype_raw
      * @return string
      * @deprecated
@@ -536,7 +530,6 @@ class FontMetrics
     }
 
     /**
-     * @param $family
      * @return null|string
      * @deprecated
      */
@@ -562,7 +555,6 @@ class FontMetrics
     }
 
     /**
-     * @param $type
      * @return string
      * @deprecated
      */
@@ -681,7 +673,6 @@ class FontMetrics
     }
 
     /**
-     * @param Options $options
      * @return $this
      */
     public function setOptions(Options $options)
@@ -700,7 +691,6 @@ class FontMetrics
     }
 
     /**
-     * @param Canvas $canvas
      * @return $this
      */
     public function setCanvas(Canvas $canvas)

@@ -37,8 +37,6 @@ class Text extends AbstractFrameDecorator
 
     /**
      * Text constructor.
-     * @param Frame $frame
-     * @param Dompdf $dompdf
      * @throws Exception
      */
     function __construct(Frame $frame, Dompdf $dompdf)
@@ -151,9 +149,6 @@ class Text extends AbstractFrameDecorator
         return $pb;
     }
 
-    /**
-     * @param float $spacing
-     */
     public function set_text_spacing(float $spacing): void
     {
         $this->text_spacing = $spacing;
@@ -186,7 +181,6 @@ class Text extends AbstractFrameDecorator
      * Split the text in this frame at the offset specified.  The remaining
      * text is added as a sibling frame following this one and is returned.
      *
-     * @param int  $offset
      * @param bool $split_parent Whether to split parent inline frames.
      *
      * @return Text|null

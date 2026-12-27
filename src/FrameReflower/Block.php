@@ -684,9 +684,6 @@ class Block extends AbstractFrameReflower
         }
     }
 
-    /**
-     * @param AbstractFrameDecorator $child
-     */
     function process_clear(AbstractFrameDecorator $child)
     {
         $child_style = $child->get_style();
@@ -719,7 +716,6 @@ class Block extends AbstractFrameReflower
     }
 
     /**
-     * @param AbstractFrameDecorator $child
      * @param float $cb_x
      * @param float $cb_w
      */
@@ -775,9 +771,6 @@ class Block extends AbstractFrameReflower
         }
     }
 
-    /**
-     * @param BlockFrameDecorator|null $block
-     */
     function reflow(?BlockFrameDecorator $block = null)
     {
 

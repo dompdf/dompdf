@@ -105,7 +105,6 @@ class LineBox
 
     /**
      * @param Block $frame the Block containing this line
-     * @param float $y
      */
     public function __construct(Block $frame, float $y = 0.0)
     {
@@ -118,8 +117,6 @@ class LineBox
 
     /**
      * Returns the floating elements inside the first floating parent
-     *
-     * @param Page $root
      *
      * @return Frame[]
      */
@@ -301,8 +298,6 @@ class LineBox
     /**
      * Remove the frame at the given index and all following frames from the
      * line.
-     *
-     * @param int $index
      */
     public function remove_frames(int $index): void
     {

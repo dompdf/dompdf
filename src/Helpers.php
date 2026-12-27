@@ -319,10 +319,6 @@ class Helpers
      *
      * If min > max, the result is min.
      *
-     * @param float $length
-     * @param float $min
-     * @param float $max
-     *
      * @return float
      */
     public static function clamp(float $length, float $min, float $max): float
@@ -678,8 +674,6 @@ class Helpers
      *
      * Shim for use on systems running PHP < 7.2
      *
-     * @param string $c
-     * @param string|null $encoding
      * @return int|false
      */
     public static function uniord(string $c, ?string $encoding = null)
@@ -754,8 +748,6 @@ class Helpers
      *
      * Shim for use on systems running PHP < 7.2
      *
-     * @param int    $c
-     * @param string|null $encoding
      * @return string|false
      */
     public static function unichr(int $c, ?string $encoding = null)
@@ -1256,7 +1248,6 @@ class Helpers
     }
 
     /**
-     * @param string $str
      * @return string
      */
     public static function mb_ucwords(string $str): string
@@ -1294,9 +1285,6 @@ class Helpers
      * The implementation relies on the fact that we are neither dealing with
      * very large, nor with very small numbers in layout. Adapted from
      * https://floating-point-gui.de/errors/comparison/.
-     *
-     * @param float $a
-     * @param float $b
      *
      * @return bool
      */
