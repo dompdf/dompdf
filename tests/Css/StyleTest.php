@@ -1473,6 +1473,86 @@ class StyleTest extends TestCase
         $this->assertSame($expected, $style->opacity);
     }
 
+    public static function objectFitProvider(): array
+    {
+        return [
+            // Keywords
+            ["fill", "fill"],
+            ["contain", "contain"],
+            ["cover", "cover"],
+            ["none", "none"],
+            ["scale-down", "scale-down"],
+
+            // Case variations
+            ["CoveR", "cover"],
+
+            // Invalid values
+            ["", "fill"],
+            ["auto", "fill"],
+            ["100%", "fill"],
+            ["cover contain", "fill"]
+        ];
+    }
+
+    /**
+     * @dataProvider objectFitProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('objectFitProvider')]
+    public function testObjectFit(string $value, $expected): void
+    {
+        $dompdf = new Dompdf();
+        $sheet = new Stylesheet($dompdf);
+        $style = new Style($sheet);
+
+        $style->set_prop("object_fit", $value);
+        $this->assertSame($expected, $style->object_fit);
+    }
+
+    public static function objectPositionProvider(): array
+    {
+        return [
+            // One value
+            ["left", [0.0, "50%"]],
+            ["bottom", ["50%", "100%"]],
+            ["20pt", [20.0, "50%"]],
+            ["2em", [24.0, "50%"]],
+            ["-75%", ["-75%", "50%"]],
+
+            // Two values
+            ["right top", ["100%", 0.0]],
+            ["top right", ["100%", 0.0]],
+            ["23% bottom", ["23%", "100%"]],
+            ["50pt 23%", [50.0, "23%"]],
+
+            // Calc values
+            ["calc(100% - 10pt) calc(20pt + 30pt)", ["calc(100% - 10pt)", 50.0]],
+
+            // Case and whitespace variations
+            ["RIGHT    23PT", ["100%", 23.0]],
+
+            // Invalid values
+            ["", ["50%", "50%"]],
+            ["none", ["50%", "50%"]],
+            ["left right", ["50%", "50%"]],
+            ["10pt left", ["50%", "50%"]],
+            ["left 10pt top", ["50%", "50%"]]
+        ];
+    }
+
+    /**
+     * @dataProvider objectPositionProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('objectPositionProvider')]
+    public function testObjectPosition(string $value, $expected): void
+    {
+        $dompdf = new Dompdf();
+        $sheet = new Stylesheet($dompdf);
+        $style = new Style($sheet);
+
+        $style->set_prop("object_position", $value);
+        $this->assertSame($expected, $style->object_position);
+    }
+
     public static function zIndexProvider(): array
     {
         return [
