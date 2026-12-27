@@ -1763,8 +1763,9 @@ EOL;
             }
             if ($char === ';' && $prev !== '\\') {
                 $properties[] = substr($str, 0, $pos);
-                $str = substr($str, $pos+1);
-                $pos = 0;
+                $str = substr($str, $pos + 1);
+                $char = null;
+                $pos = -1;
                 $len = strlen($str);
             }
         }
