@@ -814,7 +814,7 @@ class Dompdf
             \Dompdf\Helpers::lengthEqual($canvasWidth, $size[2]) === false ||
             \Dompdf\Helpers::lengthEqual($canvasHeight, $size[3]) === false
         ) {
-            $this->canvas = CanvasFactory::get_instance($this, $this->paperSize, $this->paperOrientation);
+            $this->replaceCanvas();
             $this->fontMetrics->setCanvas($this->canvas);
         }
 
@@ -1079,9 +1079,36 @@ class Dompdf
             \Dompdf\Helpers::lengthEqual($current_size[2], $new_size[2]) === false ||
             \Dompdf\Helpers::lengthEqual($current_size[3], $new_size[3]) === false
         ) {
-            $this->canvas = CanvasFactory::get_instance($this, $this->paperSize, $this->paperOrientation);
+            $this->replaceCanvas();
         }
         return $this;
+    }
+
+    /**
+     * Replaces the canvas with a new instance for the current paper size,
+     * carrying over encryption settings from the previous canvas
+     */
+    private function replaceCanvas(): void
+    {
+        $previousCanvas = $this->canvas;
+        $this->canvas = CanvasFactory::get_instance($this, $this->paperSize, $this->paperOrientation);
+
+        if ($previousCanvas instanceof CPDF && $this->canvas instanceof CPDF) {
+            $encryption = $previousCanvas->get_cpdf()->getEncryptionSettings();
+            if ($encryption !== null) {
+                $permissions = [];
+                foreach (['print' => 4, 'modify' => 8, 'copy' => 16, 'add' => 32] as $name => $bit) {
+                    if (($encryption['p'] & $bit) !== 0) {
+                        $permissions[] = $name;
+                    }
+                }
+                $this->canvas->get_cpdf()->setEncryption(
+                    $encryption['user'],
+                    $encryption['owner'],
+                    $permissions
+                );
+            }
+        }
     }
 
     /**
