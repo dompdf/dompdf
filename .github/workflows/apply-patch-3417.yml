@@ -1,0 +1,23 @@
+name: Apply patch 3417
+on:
+  push:
+    branches: [fix-3417-encryption-setpaper]
+    paths: ['.github/workflows/apply-patch-3417.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix-3417-encryption-setpaper
+      - name: Apply patch and clean up
+        run: |
+          git config user.name "iit2023271"
+          git config user.email "iit2023271@users.noreply.github.com"
+          git apply --whitespace=nowarn dompdf-3417.patch
+          rm dompdf-3417.patch .github/workflows/apply-patch-3417.yml
+          git add -A
+          git commit -m "Preserve encryption when canvas replaced"
+          git push origin HEAD:fix-3417-encryption-setpaper
