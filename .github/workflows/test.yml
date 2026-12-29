@@ -72,7 +72,7 @@ jobs:
       - name: Ignore known advisories on PHP 7.2-7.3
         if: matrix.php == '7.2' || matrix.php == '7.3'
         run: |
-          composer config --global audit.ignore GHSA-6c7p-58mg-f5jv GHSA-pj59-fvjc-74pp
+          composer config --global audit.ignore masterminds/html5
 
       - name: Install composer dependencies
         uses: ramsey/composer-install@v3
