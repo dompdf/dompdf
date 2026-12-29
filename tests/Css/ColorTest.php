@@ -13,6 +13,7 @@ class ColorTest extends TestCase
             ["red", [1, 0, 0, 1.0]],
             ["lime", [0, 1, 0, 1.0]],
             ["blue", [0, 0, 1, 1.0]],
+            ["rebeccapurple", [0x66 / 0xff, 0x33 / 0xff, 0x99 / 0xff, 1.0]],
 
             // Hex notation
             ["#f00", [1, 0, 0, 1.0]],
