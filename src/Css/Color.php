@@ -131,6 +131,7 @@ class Color
         "plum" => "DDA0DD",
         "powderblue" => "B0E0E6",
         "purple" => "800080",
+        "rebeccapurple" => "663399",
         "red" => "FF0000",
         "rosybrown" => "BC8F8F",
         "royalblue" => "4169E1",
