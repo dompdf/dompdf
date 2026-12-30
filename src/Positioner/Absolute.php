@@ -35,12 +35,8 @@ class Absolute extends AbstractPositioner
             // TODO: Resolve dimensions, margins, and offsets similar to the
             // block case in the reflowers and use the simplified logic above
             $style = $frame->get_style();
-            $block_parent = $frame->find_block_parent();
-            $current_line = $block_parent->get_current_line_box();
-    
             list($x, $y, $w, $h) = $frame->get_containing_block();
-            $inflow_x = $block_parent->get_content_box()["x"] + $current_line->left + $current_line->w;
-            $inflow_y = $current_line->y;
+            [$inflow_x, $inflow_y] = $frame->get_reflower()->get_static_position();
 
             $top = $style->length_in_pt($style->top, $h);
             $right = $style->length_in_pt($style->right, $w);

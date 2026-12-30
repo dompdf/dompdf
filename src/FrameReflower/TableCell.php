@@ -95,6 +95,8 @@ class TableCell extends Block
         $line_box = $frame->get_current_line_box();
         $line_box->y = $line_y;
 
+        $this->begin_deferring_absolute();
+
         // Set the containing blocks and reflow each child
         foreach ($frame->get_children() as $child) {
             $child->set_containing_block($content_x, $content_y, $cb_w, $h);

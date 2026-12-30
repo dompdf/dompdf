@@ -92,13 +92,10 @@ class Block extends AbstractFrameReflower
                     $rm = 0;
                 }
 
-                $block_parent = $frame->find_block_parent();
-                $parent_content = $block_parent->get_content_box();
-                $line = $block_parent->get_current_line_box();
-
                 // TODO: This is the in-flow inline position. Use the in-flow
                 // block position if the original display type is block-level
-                $inflow_x = $parent_content["x"] - $cb["x"] + $line->left + $line->w;
+                [$static_x] = $this->get_static_position();
+                $inflow_x = $static_x - $cb["x"];
 
                 if ($width === "auto" && $left === "auto" && $right === "auto") {
                     // rule 3, per instruction preceding rule set
@@ -336,12 +333,10 @@ class Block extends AbstractFrameReflower
                     $margin_bottom = 0;
                 }
 
-                $block_parent = $frame->find_block_parent();
-                $current_line = $block_parent->get_current_line_box();
-
                 // TODO: This is the in-flow inline position. Use the in-flow
                 // block position if the original display type is block-level
-                $inflow_y = $current_line->y - $cb["y"];
+                [, $static_y] = $this->get_static_position();
+                $inflow_y = $static_y - $cb["y"];
 
                 if ($height === "auto" && $top === "auto" && $bottom === "auto") {
                     // rule 3, per instruction preceding rule set
@@ -790,6 +785,10 @@ class Block extends AbstractFrameReflower
             return;
         }
 
+        if ($this->defer_absolute_reflow($block)) {
+            return;
+        }
+
         $this->determine_absolute_containing_block();
 
         // Counters and generated content
@@ -858,6 +857,8 @@ class Block extends AbstractFrameReflower
         $line_box->y = $cb_y;
         $line_box->get_float_offsets();
 
+        $this->begin_deferring_absolute();
+
         // Set the containing blocks and reflow each child
         foreach ($this->_frame->get_children() as $child) {
             $child->set_containing_block($cb_x, $cb_y, $width, $height);
@@ -880,6 +881,7 @@ class Block extends AbstractFrameReflower
         // Stop reflow if a page break has occurred before the frame, in which
         // case it has been reset, including its position
         if ($page->is_full() && $this->_frame->get_position("x") === null) {
+            $this->cancel_deferring_absolute();
             return;
         }
 
@@ -908,6 +910,8 @@ class Block extends AbstractFrameReflower
         foreach ($this->_frame->get_children() as $child) {
             $this->position_relative($child);
         }
+
+        $this->reflow_deferred_absolute_frames();
 
         if ($block && $this->_frame->is_in_flow()) {
             $block->add_frame_to_line($this->_frame);

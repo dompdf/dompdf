@@ -32,6 +32,10 @@ class Image extends AbstractFrameReflower
      */
     function reflow(?BlockFrameDecorator $block = null)
     {
+        if ($this->defer_absolute_reflow($block)) {
+            return;
+        }
+
         $this->determine_absolute_containing_block();
 
         // Counters and generated content

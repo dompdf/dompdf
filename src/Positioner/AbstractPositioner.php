@@ -37,7 +37,7 @@ abstract class AbstractPositioner
     ): void {
         [$x, $y] = $frame->get_position();
 
-        if (!$ignore_self) {
+        if (!$ignore_self && $x !== null && $y !== null) {
             $frame->set_position($x + $offset_x, $y + $offset_y);
         }
 

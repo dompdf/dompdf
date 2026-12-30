@@ -6,8 +6,12 @@
  */
 namespace Dompdf\FrameReflower;
 
+use Dompdf\Frame;
 use Dompdf\FrameDecorator\Block as BlockFrameDecorator;
 use Dompdf\FrameDecorator\Table as TableFrameDecorator;
+use Dompdf\FrameDecorator\TableCell as TableCellFrameDecorator;
+use Dompdf\FrameDecorator\TableRow as TableRowFrameDecorator;
+use Dompdf\FrameDecorator\TableRowGroup as TableRowGroupFrameDecorator;
 use Dompdf\Helpers;
 
 /**
@@ -310,6 +314,10 @@ class Table extends AbstractFrameReflower
             return;
         }
 
+        if ($this->defer_absolute_reflow($block)) {
+            return;
+        }
+
         // Let the page know that we're reflowing a table so that splits
         // are suppressed (simply setting page-break-inside: avoid won't
         // work because we may have an arbitrary number of block elements
@@ -408,6 +416,8 @@ class Table extends AbstractFrameReflower
 
         $cellmap->assign_x_positions();
 
+        $this->begin_deferring_absolute();
+
         // Set the containing block of each child & reflow
         foreach ($frame->get_children() as $child) {
             $child->set_containing_block($content_x, $content_y, $width, $h);
@@ -426,6 +436,7 @@ class Table extends AbstractFrameReflower
         // Stop reflow if a page break has occurred before the frame, in which
         // case it has been reset, including its position
         if ($page->is_full() && $frame->get_position("x") === null) {
+            $this->cancel_deferring_absolute();
             $page->table_reflow_end();
             return;
         }
@@ -434,6 +445,9 @@ class Table extends AbstractFrameReflower
         $style->set_used("height", $this->_calculate_height());
 
         $page->table_reflow_end();
+
+        $this->flush_table_deferred_absolute($frame);
+        $this->reflow_deferred_absolute_frames();
 
         if ($block && $frame->is_in_flow()) {
             $block->add_frame_to_line($frame);
@@ -519,5 +533,26 @@ class Table extends AbstractFrameReflower
             "min" => $min_width,
             "max" => $max_width
         ];
+    }
+
+    /**
+     * Reflow deferred absolutely positioned descendants for positioned
+     * table-internal frames now that final row and cell heights are assigned.
+     *
+     * @param Frame $frame
+     */
+    protected function flush_table_deferred_absolute(Frame $frame): void
+    {
+        foreach ($frame->get_children() as $child) {
+            if ($child instanceof TableRowGroupFrameDecorator
+                || $child instanceof TableRowFrameDecorator
+                || $child instanceof TableCellFrameDecorator
+            ) {
+                $child->get_reflower()->reflow_deferred_absolute_frames();
+                if (!($child instanceof TableCellFrameDecorator)) {
+                    $this->flush_table_deferred_absolute($child);
+                }
+            }
+        }
     }
 }

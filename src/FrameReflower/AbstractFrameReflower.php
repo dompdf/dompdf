@@ -53,6 +53,31 @@ abstract class AbstractFrameReflower
     protected $_min_max_cache;
 
     /**
+     * Whether absolutely positioned descendants using this frame as their
+     * containing block should be deferred until this frame's height is resolved.
+     *
+     * @var bool
+     */
+    protected $_deferring_absolute = false;
+
+    /**
+     * Absolutely positioned descendants deferred until this frame's height is
+     * resolved. Each entry is `[AbstractFrameDecorator $frame, ?Block $block]`.
+     *
+     * @var array
+     */
+    protected $_deferred_absolute_frames = [];
+
+    /**
+     * Saved static position `[offset_x, offset_y]` relative to the content box
+     * of this frame's block parent, captured when deferring an absolutely
+     * positioned frame.
+     *
+     * @var float[]|null
+     */
+    protected $_static_position = null;
+
+    /**
      * AbstractFrameReflower constructor.
      * @param AbstractFrameDecorator $frame
      */
@@ -75,6 +100,163 @@ abstract class AbstractFrameReflower
     {
         $this->_min_max_child_cache = null;
         $this->_min_max_cache = null;
+        $this->_deferring_absolute = false;
+        $this->_deferred_absolute_frames = [];
+        $this->_static_position = null;
+    }
+
+    /**
+     * Mark this frame as deferring absolutely positioned descendants until its
+     * own dimensions have been resolved.
+     */
+    protected function begin_deferring_absolute(): void
+    {
+        if ($this->_frame->is_positioned()) {
+            $this->_deferring_absolute = true;
+            $this->_deferred_absolute_frames = [];
+        }
+    }
+
+    /**
+     * Cancel deferral without reflowing deferred frames (e.g. when this frame
+     * was pushed to the next page before completing reflow).
+     */
+    protected function cancel_deferring_absolute(): void
+    {
+        $this->_deferring_absolute = false;
+        $this->_deferred_absolute_frames = [];
+    }
+
+    /**
+     * Defer reflow of this absolutely positioned frame if its positioned
+     * containing block has not finished resolving its height yet.
+     *
+     * @param Block|null $block
+     *
+     * @return bool True if reflow was deferred.
+     */
+    protected function defer_absolute_reflow(?Block $block = null): bool
+    {
+        $frame = $this->_frame;
+        if ($frame->get_style()->position !== "absolute") {
+            return false;
+        }
+
+        $parent = $frame->find_positioned_parent();
+        if ($parent === $frame->get_root()) {
+            return false;
+        }
+
+        $parent_reflower = $parent->get_reflower();
+        if (!$parent_reflower->_deferring_absolute) {
+            return false;
+        }
+
+        // Preserve counter and generated-content evaluation in document order
+        $this->set_content_recursive($frame);
+
+        // Capture the in-flow static position relative to the block parent's
+        // content box before subsequent siblings advance the line box
+        $block_parent = $frame->find_block_parent();
+        if ($block_parent !== null) {
+            $parent_content = $block_parent->get_content_box();
+            $line = $block_parent->get_current_line_box();
+            $this->_static_position = [
+                $line->left + $line->w,
+                $line->y - $parent_content["y"]
+            ];
+        }
+
+        $parent_reflower->_deferred_absolute_frames[] = [$frame, $block];
+
+        return true;
+    }
+
+    /**
+     * Reflow all absolutely positioned descendants that were deferred while
+     * this frame's height was being resolved.
+     */
+    public function reflow_deferred_absolute_frames(): void
+    {
+        $this->_deferring_absolute = false;
+
+        if ($this->_deferred_absolute_frames === []) {
+            return;
+        }
+
+        $deferred = $this->_deferred_absolute_frames;
+        $this->_deferred_absolute_frames = [];
+
+        $page = $this->_frame->get_root();
+        $page->begin_deferred_reflow();
+
+        try {
+            foreach ($deferred as [$child, $block]) {
+                // Skip frames that were moved to a continuation on another page
+                $p = $child->get_parent();
+                while ($p && $p !== $this->_frame) {
+                    $p = $p->get_parent();
+                }
+                if ($p !== $this->_frame) {
+                    continue;
+                }
+
+                $child_reflower = $child->get_reflower();
+                try {
+                    $child->reflow($block);
+                } finally {
+                    $child_reflower->_static_position = null;
+                }
+            }
+        } finally {
+            $page->end_deferred_reflow();
+        }
+    }
+
+    /**
+     * Return the in-flow static position `[x, y]` of the frame in page
+     * coordinates.
+     *
+     * @return float[]
+     */
+    public function get_static_position(): array
+    {
+        $block_parent = $this->_frame->find_block_parent();
+        $parent_content = $block_parent->get_content_box();
+
+        if ($this->_static_position !== null) {
+            [$offset_x, $offset_y] = $this->_static_position;
+            return [
+                $parent_content["x"] + $offset_x,
+                $parent_content["y"] + $offset_y
+            ];
+        }
+
+        $line = $block_parent->get_current_line_box();
+
+        return [
+            $parent_content["x"] + $line->left + $line->w,
+            $line->y
+        ];
+    }
+
+    /**
+     * Evaluate counters and generated content for a deferred frame subtree in
+     * document order.
+     *
+     * @param AbstractFrameDecorator $frame
+     */
+    protected function set_content_recursive(AbstractFrameDecorator $frame): void
+    {
+        if ($frame->is_text_node() || $frame->get_style()->display === "none") {
+            return;
+        }
+
+        $frame->get_reflower()->_set_content();
+
+        foreach ($frame->get_children() as $child) {
+            $this->set_content_recursive($child);
+        }
     }
 
     /**
@@ -93,10 +275,9 @@ abstract class AbstractFrameReflower
                 if ($parent !== $frame->get_root()) {
                     $parent_style = $parent->get_style();
                     $parent_padding_box = $parent->get_padding_box();
-                    //FIXME: an accurate measure of the positioned parent height
-                    //       is not possible until reflow has completed;
-                    //       we'll fall back to the parent's containing block,
-                    //       which is wrong for auto-height parents
+                    // Inline positioned parents do not resolve a CSS height, so
+                    // fall back to the parent's containing block height when
+                    // height is still auto
                     if ($parent_style->height === "auto") {
                         $parent_containing_block = $parent->get_containing_block();
                         $containing_block_height = $parent_containing_block["h"] -
