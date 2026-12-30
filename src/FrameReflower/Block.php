@@ -286,18 +286,21 @@ class Block extends AbstractFrameReflower
     }
 
     /**
-     * Determine the frame's restricted height
+     * Calculate the used value for the height property, along with the vertical
+     * margins and offsets, as per:
+     * https://www.w3.org/TR/CSS21/visudet.html#Computing_heights_and_margins
+     *
+     * @param float|string $height
      *
      * @return array
      */
-    protected function _calculate_restricted_height()
+    protected function _calculate_height($height): array
     {
         $frame = $this->_frame;
         $style = $frame->get_style();
         $content_height = $this->_calculate_content_height();
         $cb = $frame->get_containing_block();
 
-        $height = $style->length_in_pt($style->height, $cb["h"]);
         $margin_top = $style->length_in_pt($style->margin_top, $cb["w"]);
         $margin_bottom = $style->length_in_pt($style->margin_bottom, $cb["w"]);
 
@@ -406,21 +409,37 @@ class Block extends AbstractFrameReflower
             if ($margin_bottom === "auto") {
                 $margin_bottom = 0;
             }
-
-            // Handle min/max height
-            // https://www.w3.org/TR/CSS21/visudet.html#min-max-heights
-            $min_height = $this->resolve_min_height($cb["h"]);
-            $max_height = $this->resolve_max_height($cb["h"]);
-            $height = Helpers::clamp($height, $min_height, $max_height);
         }
 
-        // TODO: Need to also take min/max height into account for absolute
-        // positioning, using similar logic to the `_calculate_width`/
-        // `calculate_restricted_width` split above. The non-absolute case
-        // can simply clamp height within min/max, as margins and offsets are
-        // not affected
-
         return [$height, $margin_top, $margin_bottom, $top, $bottom];
+    }
+
+    /**
+     * Determine the frame's restricted height
+     *
+     * @return array
+     */
+    protected function _calculate_restricted_height()
+    {
+        $style = $this->_frame->get_style();
+        $cb = $this->_frame->get_containing_block();
+
+        $height = $style->length_in_pt($style->height, $cb["h"]);
+        $values = $this->_calculate_height($height);
+
+        // Handle min/max height
+        // https://www.w3.org/TR/CSS21/visudet.html#min-max-heights
+        $min_height = $this->resolve_min_height($cb["h"]);
+        $max_height = $this->resolve_max_height($cb["h"]);
+        $restricted_height = Helpers::clamp($values[0], $min_height, $max_height);
+
+        // Margins and offsets of absolutely positioned frames depend on the
+        // height, so they need to be resolved again
+        if ($restricted_height !== (float) $values[0]) {
+            $values = $this->_calculate_height($restricted_height);
+        }
+
+        return $values;
     }
 
     /**
