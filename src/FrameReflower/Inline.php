@@ -48,7 +48,9 @@ class Inline extends AbstractFrameReflower
         $line = $block->get_current_line_box();
         $width = $frame->get_margin_width();
 
-        if ($width > ($cb["w"] - $line->left - $line->w - $line->right)) {
+        if ($width > ($cb["w"] - $line->left - $line->w - $line->right)
+            && !$this->continues_nowrap($line)
+        ) {
             $block->add_line();
 
             // Find the appropriate inline ancestor to split
