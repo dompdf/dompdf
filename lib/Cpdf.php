@@ -1738,7 +1738,7 @@ EOT;
             case 'out':
                 $res = "\n$id 0 obj\n";
                 $fontFileName = $o['info']['fontFileName'];
-                $tmp = $this->fonts[$fontFileName]['CIDtoGID'] = base64_decode($this->fonts[$fontFileName]['CIDtoGID']);
+                $tmp = base64_decode($this->fonts[$fontFileName]['CIDtoGID']);
 
                 $compressed = isset($this->fonts[$fontFileName]['CIDtoGID_Compressed']) &&
                     $this->fonts[$fontFileName]['CIDtoGID_Compressed'];
