@@ -500,7 +500,7 @@ class Stylesheet
         }
 
         $name = "*";
-        $len = mb_strlen($selector, "UTF-8");
+        $len = strlen($selector);
         $i = 0;
 
         while ($i < $len) {
@@ -647,7 +647,7 @@ class Stylesheet
                             $last = true;
                         case "nth-child":
                             $p = $i + 1;
-                            $nth = trim(mb_substr($selector, $p, mb_strpos($selector, ")", $i, "UTF-8") - $p, "UTF-8"));
+                            $nth = trim(substr($selector, $p, strpos($selector, ")", $i) - $p));
                             $position = $last
                                 ? "(count(following-sibling::*) + 1)"
                                 : "(count(preceding-sibling::*) + 1)";
@@ -678,7 +678,7 @@ class Stylesheet
                             $last = true;
                         case "nth-of-type":
                             $p = $i + 1;
-                            $nth = trim(mb_substr($selector, $p, mb_strpos($selector, ")", $i, "UTF-8") - $p, "UTF-8"));
+                            $nth = trim(substr($selector, $p, strpos($selector, ")", $i) - $p));
                             $position = $last
                                 ? "(count(following-sibling::$name) + 1)"
                                 : "(count(preceding-sibling::$name) + 1)";
@@ -695,7 +695,7 @@ class Stylesheet
                         // TODO: bit of a hack attempt at matches support, currently only matches against elements
                         case "matches":
                             $p = $i + 1;
-                            $matchList = trim(mb_substr($selector, $p, mb_strpos($selector, ")", $i, "UTF-8") - $p, "UTF-8"));
+                            $matchList = trim(substr($selector, $p, strpos($selector, ")", $i) - $p));
 
                             // Tag names are case-insensitive
                             $elements = array_map("trim", explode(",", strtolower($matchList)));
@@ -772,7 +772,7 @@ class Stylesheet
                     }
 
                     $attr_delimiters = ["=", "]", "~", "|", "$", "^", "*"];
-                    $tok_len = mb_strlen($tok, "UTF-8");
+                    $tok_len = strlen($tok);
                     $j = 0;
 
                     $attr = "";
@@ -874,7 +874,7 @@ class Stylesheet
 
                         case "$=":
                             $query .= $value !== ""
-                                ? "[substring(@$attr, string-length(@$attr)-" . (strlen($value) - 1) . ")=\"$value\"]"
+                                ? "[substring(@$attr, string-length(@$attr)-" . (mb_strlen($value, "UTF-8") - 1) . ")=\"$value\"]"
                                 : "[false()]";
                             break;
 
