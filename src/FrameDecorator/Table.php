@@ -55,6 +55,14 @@ class Table extends AbstractFrameDecorator
     protected $_footers;
 
     /**
+     * List of the widths specified by table columns and column groups, along
+     * with the number of consecutive columns they apply to.
+     *
+     * @var array{float|string, int}[]
+     */
+    protected $_column_widths;
+
+    /**
      * Class constructor
      *
      * @param Frame $frame the frame to decorate
@@ -72,6 +80,48 @@ class Table extends AbstractFrameDecorator
 
         $this->_headers = [];
         $this->_footers = [];
+        $this->_column_widths = [];
+
+        // Column frames are not rendered and get removed from the tree once
+        // they are decorated, so their widths have to be collected before that
+        $this->collect_column_widths($frame, "auto");
+    }
+
+    /**
+     * Collect the widths of the table columns and column groups within the
+     * given table or column group.
+     *
+     * @param Frame        $parent
+     * @param float|string $default_width The width to use for columns with a
+     *                                    width of `auto`
+     *
+     * @return bool Whether there are any columns
+     */
+    private function collect_column_widths(Frame $parent, $default_width): bool
+    {
+        $has_columns = false;
+
+        foreach ($parent->get_children() as $child) {
+            $style = $child->get_style();
+            $display = $style->display;
+
+            if ($display !== "table-column" && $display !== "table-column-group") {
+                continue;
+            }
+
+            $has_columns = true;
+            $width = $style->width === "auto" ? $default_width : $style->width;
+
+            // The columns within a column group take precedence over its `span`
+            if ($display === "table-column-group" && $this->collect_column_widths($child, $width)) {
+                continue;
+            }
+
+            $span = max((int) $child->get_node()->getAttribute("span"), 1);
+            $this->_column_widths[] = [$width, $span];
+        }
+
+        return $has_columns;
     }
 
     public function reset()
@@ -148,6 +198,14 @@ class Table extends AbstractFrameDecorator
         return $deco;
     }
 
+    public function deep_copy()
+    {
+        $deco = parent::deep_copy();
+        $deco->_column_widths = $this->_column_widths;
+
+        return $deco;
+    }
+
     /**
      * Static function to locate the parent table of a frame
      *
@@ -174,6 +232,17 @@ class Table extends AbstractFrameDecorator
     public function get_cellmap()
     {
         return $this->_cellmap;
+    }
+
+    /**
+     * Return the widths specified by table columns and column groups, along
+     * with the number of consecutive columns they apply to.
+     *
+     * @return array{float|string, int}[]
+     */
+    public function get_column_widths(): array
+    {
+        return $this->_column_widths;
     }
 
     //........................................................................

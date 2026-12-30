@@ -95,14 +95,13 @@ class AttributeTranslator
         'p' => [
             'align' => 'text-align: %s;',
         ],
-//    'col' => array(
-//      'align'  => '',
-//      'valign' => '',
-//    ),
-//    'colgroup' => array(
-//      'align'  => '',
-//      'valign' => '',
-//    ),
+        //TODO: translate the `align` and `valign` attributes
+        'col' => [
+            'width' => 'width: %s;',
+        ],
+        'colgroup' => [
+            'width' => 'width: %s;',
+        ],
         'tbody' => [
             'align' => '_set_table_row_align',
             'valign' => '_set_table_row_valign',

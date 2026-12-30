@@ -799,6 +799,10 @@ class Cellmap
             }
         }
 
+        if (!$this->_columns_locked) {
+            $this->apply_specified_column_widths($h_spacing * 2);
+        }
+
         // Adjust absolute columns so that the absolute (and max) width is the
         // largest minimum width of all cells. This accounts for cells without
         // absolute width within an absolute column
@@ -806,6 +810,56 @@ class Cellmap
             if ($col["absolute"] > 0) {
                 $col["absolute"] = $col["min-width"];
                 $col["max-width"] = $col["min-width"];
+            }
+        }
+    }
+
+    /**
+     * Apply the widths specified by table columns and column groups, after the
+     * widths of the cells have been applied.
+     *
+     * https://www.w3.org/TR/CSS21/tables.html#width-layout
+     *
+     * @param float $h_spacing The horizontal border spacing to add to absolute
+     *                         widths, as it is part of the column here
+     */
+    protected function apply_specified_column_widths(float $h_spacing): void
+    {
+        $i = 0;
+
+        foreach ($this->_table->get_column_widths() as [$width, $span]) {
+            // Ignore columns without any cells
+            $end = min($i + $span, $this->_num_cols);
+
+            for (; $i < $end; $i++) {
+                $col =& $this->get_column($i);
+                $percent = Helpers::is_percent($width) ? (float) rtrim($width, "% ") : 0.0;
+                $absolute = is_float($width) ? $width : 0.0;
+
+                if ($percent <= 0 && $absolute <= 0) {
+                    if ($this->_fixed_layout) {
+                        // Same dummy value as for columns with a cell in the
+                        // first row, so that they share the remaining width
+                        $col["max-width"] = max($col["max-width"], 10e-10);
+                    }
+                    continue;
+                }
+
+                // With fixed layout, the width of the column takes precedence
+                // over the width of the cell in the first row
+                if ($this->_fixed_layout) {
+                    $col["percent"] = 0;
+                }
+
+                if ($percent > 0) {
+                    $col["percent"] = max($col["percent"], $percent);
+                    $col["auto"] = false;
+                } elseif ($col["percent"] <= 0) {
+                    // Percentage widths of cells are preferred over the length
+                    $col["absolute"] = $absolute + $h_spacing;
+                    $col["min-width"] = max($col["min-width"], $col["absolute"]);
+                    $col["auto"] = false;
+                }
             }
         }
     }

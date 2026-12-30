@@ -40,7 +40,6 @@ class FrameTree implements IteratorAggregate
         "style",
         "meta",
         "title",
-        "colgroup",
         "noembed",
         "param",
         "#comment"
