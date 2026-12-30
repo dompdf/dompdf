@@ -580,7 +580,11 @@ class Style
             "border_top_right_radius",
             "border_bottom_right_radius",
             "border_bottom_left_radius",
-            "inset",
+            "border_spacing",
+            "top",
+            "right",
+            "bottom",
+            "left",
             "letter_spacing",
             "line_height",
             "margin_top",
@@ -593,13 +597,16 @@ class Style
             "padding_right",
             "padding_bottom",
             "padding_left",
+            "text_indent",
+            "transform",
+            "transform_origin",
             "word_spacing",
             "width",
             "height",
-            "min-width",
-            "min-height",
-            "max-width",
-            "max-height"
+            "min_width",
+            "min_height",
+            "max_width",
+            "max_height"
         ],
         "float" => [
             "display"

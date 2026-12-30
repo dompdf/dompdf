@@ -1727,6 +1727,60 @@ class StyleTest extends TestCase
         $this->assertStringContainsString($expected, $resolved_value);
     }
 
+    public static function mergedFontRelativeLengthProvider(): array
+    {
+        return [
+            ["border_spacing", "2em", [40.0, 40.0]],
+            ["bottom", "2em", 40.0],
+            ["left", "2em", 40.0],
+            ["margin_left", "2em", 40.0],
+            ["max_height", "2em", 40.0],
+            ["max_width", "2em", 40.0],
+            ["min_height", "2em", 40.0],
+            ["min_width", "2em", 40.0],
+            ["right", "2em", 40.0],
+            ["text_indent", "2em", 40.0],
+            ["top", "2em", 40.0],
+            ["transform", "translate(2em, 1em)", [["translate", [40.0, 20.0]]]],
+            ["transform_origin", "2em 1em", [40.0, 20.0, 0.0]],
+            ["width", "2em", 40.0]
+        ];
+    }
+
+    /**
+     * Font-relative lengths declared in one rule must use the font size
+     * resulting from the whole cascade, regardless of the rule it comes from.
+     *
+     * @dataProvider mergedFontRelativeLengthProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('mergedFontRelativeLengthProvider')]
+    public function testMergeFontRelativeLength(string $prop, string $value, $expected): void
+    {
+        $sheet = new Stylesheet(new Dompdf());
+
+        // Font size set by another rule
+        $fontSizeRule = new Style($sheet);
+        $fontSizeRule->set_prop("font_size", "20pt", false, false);
+        $lengthRule = new Style($sheet);
+        $lengthRule->set_prop($prop, $value, false, false);
+
+        $style = new Style($sheet);
+        $style->merge($fontSizeRule);
+        $style->merge($lengthRule);
+        $style->inherit();
+        $this->assertSame($expected, $style->$prop);
+
+        // Font size inherited from the parent
+        $parentStyle = new Style($sheet);
+        $parentStyle->merge($fontSizeRule);
+        $parentStyle->inherit();
+
+        $style = new Style($sheet);
+        $style->merge($lengthRule);
+        $style->inherit($parentStyle);
+        $this->assertSame($expected, $style->$prop);
+    }
+
     public static function inheritedVarValueProvider(): array {
         return [
             'outer' => ['outer', '#0000ffFF'],
