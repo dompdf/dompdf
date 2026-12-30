@@ -131,6 +131,7 @@ class Color
         "plum" => "DDA0DD",
         "powderblue" => "B0E0E6",
         "purple" => "800080",
+        "rebeccapurple" => "663399",
         "red" => "FF0000",
         "rosybrown" => "BC8F8F",
         "royalblue" => "4169E1",
@@ -265,10 +266,13 @@ class Color
 
             $alpha = max(0.0, min($alpha, 1.0));
 
+            // Out-of-range channel values are clamped, not invalid
+            // https://www.w3.org/TR/css-color-4/#rgb-functions
             foreach ($triplet as &$c) {
-                if (Helpers::is_percent($c)) {
-                    $c = round((float) $c * 2.55);
-                }
+                $c = Helpers::is_percent($c)
+                    ? (float) $c * 2.55
+                    : (float) $c;
+                $c = max(0, min(255, round($c)));
             }
 
             return $cache[$color] = self::getArray(vsprintf("%02X%02X%02X", $triplet), $alpha);
