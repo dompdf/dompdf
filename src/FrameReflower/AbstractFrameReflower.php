@@ -273,31 +273,43 @@ abstract class AbstractFrameReflower
      */
     protected function position_relative(AbstractFrameDecorator $frame): void
     {
-        $style = $frame->get_style();
-
-        if ($style->position === "relative") {
-            $cb = $frame->get_containing_block();
-            $top = $style->length_in_pt($style->top, $cb["h"]);
-            $right = $style->length_in_pt($style->right, $cb["w"]);
-            $bottom = $style->length_in_pt($style->bottom, $cb["h"]);
-            $left = $style->length_in_pt($style->left, $cb["w"]);
-
-            // FIXME RTL case:
-            // if ($left !== "auto" && $right !== "auto") $left = -$right;
-            if ($left === "auto" && $right === "auto") {
-                $left = 0;
-            } elseif ($left === "auto") {
-                $left = -$right;
-            }
-
-            if ($top === "auto" && $bottom === "auto") {
-                $top = 0;
-            } elseif ($top === "auto") {
-                $top = -$bottom;
-            }
-
+        if ($frame->get_style()->position === "relative") {
+            [$left, $top] = $this->get_relative_offset($frame);
             $frame->move($left, $top);
         }
+    }
+
+    /**
+     * Get the horizontal and vertical offset of a relatively positioned frame.
+     *
+     * @param AbstractFrameDecorator $frame
+     *
+     * @return float[]
+     */
+    protected function get_relative_offset(AbstractFrameDecorator $frame): array
+    {
+        $style = $frame->get_style();
+        $cb = $frame->get_containing_block();
+        $top = $style->length_in_pt($style->top, $cb["h"]);
+        $right = $style->length_in_pt($style->right, $cb["w"]);
+        $bottom = $style->length_in_pt($style->bottom, $cb["h"]);
+        $left = $style->length_in_pt($style->left, $cb["w"]);
+
+        // FIXME RTL case:
+        // if ($left !== "auto" && $right !== "auto") $left = -$right;
+        if ($left === "auto" && $right === "auto") {
+            $left = 0;
+        } elseif ($left === "auto") {
+            $left = -$right;
+        }
+
+        if ($top === "auto" && $bottom === "auto") {
+            $top = 0;
+        } elseif ($top === "auto") {
+            $top = -$bottom;
+        }
+
+        return [$left, $top];
     }
 
     /**

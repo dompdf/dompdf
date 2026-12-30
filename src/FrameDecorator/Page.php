@@ -126,6 +126,19 @@ class Page extends AbstractFrameDecorator
     }
 
     /**
+     * Get the height available for content on the current page.
+     *
+     * @return float
+     */
+    public function get_content_height(): float
+    {
+        $h = $this->get_containing_block("h");
+        $style = $this->get_style();
+
+        return $h - (float) $style->length_in_pt([$style->margin_top, $style->margin_bottom], $h);
+    }
+
+    /**
      * Indicate to the page that a table is currently being reflowed.
      */
     function table_reflow_start()
@@ -780,6 +793,21 @@ class Page extends AbstractFrameDecorator
     function get_floating_frames()
     {
         return $this->_floating_frames;
+    }
+
+    /**
+     * Replace the list of floating frames.
+     *
+     * @param Frame[] $frames
+     *
+     * @return Frame[] The previous list.
+     */
+    public function replace_floating_frames(array $frames): array
+    {
+        $previous = $this->_floating_frames;
+        $this->_floating_frames = $frames;
+
+        return $previous;
     }
 
     /**

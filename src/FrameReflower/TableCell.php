@@ -8,6 +8,7 @@ namespace Dompdf\FrameReflower;
 
 use Dompdf\Exception;
 use Dompdf\FrameDecorator\Block as BlockFrameDecorator;
+use Dompdf\FrameDecorator\Inline as InlineFrameDecorator;
 use Dompdf\FrameDecorator\Table as TableFrameDecorator;
 use Dompdf\FrameDecorator\TableCell as TableCellFrameDecorator;
 use Dompdf\Helpers;
@@ -110,6 +111,7 @@ class TableCell extends Block
         // Determine our height
         $style_height = (float) $style->length_in_pt($style->height, $h);
         $content_height = $this->_calculate_content_height();
+        $content_height = $this->enclose_floats($content_height, $content_y, $bottom_space);
         $height = max($style_height, $content_height);
 
         $frame->set_content_height($content_height);
@@ -134,6 +136,84 @@ class TableCell extends Block
         foreach ($frame->get_children() as $child) {
             $this->position_relative($child);
         }
+    }
+
+    /**
+     * Increase the content height so that the cell encloses its floats. These
+     * do not affect content outside of the cell then.
+     *
+     * Rows cannot be split, so the height is kept if the row would not fit on a
+     * page otherwise. For the same reason, cells of nested tables are skipped:
+     * it is not known yet how much content follows in the outer row.
+     *
+     * @param float $height       The height of the in-flow content.
+     * @param float $content_y    The top content edge of the cell.
+     * @param float $bottom_space The bottom margin, border, and padding.
+     *
+     * @return float
+     */
+    private function enclose_floats(float $height, float $content_y, float $bottom_space): float
+    {
+        $frame = $this->_frame;
+        $page = $frame->get_root();
+        $available_height = $page->get_content_height();
+
+        for ($p = $frame->get_parent(); $p !== $page; $p = $p->get_parent()) {
+            if ($p instanceof TableCellFrameDecorator) {
+                return $height;
+            }
+
+            $style = $p->get_style();
+            $available_height -= (float) $style->length_in_pt([
+                $style->border_top_width,
+                $style->padding_top,
+                $style->padding_bottom,
+                $style->border_bottom_width
+            ], $p->get_containing_block("w"));
+        }
+
+        $bottom = $content_y + $height;
+        $keys = [];
+
+        foreach ($page->get_floating_frames() as $key => $float) {
+            $float_bottom = $float->get_position("y") + $float->get_margin_height();
+            $clipped = false;
+
+            for ($p = $float; ($parent = $p->get_parent()) && $parent !== $frame; $p = $parent) {
+                $clipped = $clipped || $parent->get_style()->overflow !== "visible";
+
+                // Relative positioning does not affect the layout of other
+                // content. For children of the cell, it is applied later
+                if ($p->get_style()->position === "relative"
+                    && ($parent instanceof BlockFrameDecorator || $parent instanceof InlineFrameDecorator)
+                ) {
+                    $float_bottom -= $this->get_relative_offset($p)[1];
+                }
+            }
+
+            // Not inside of the cell
+            if (!$parent) {
+                continue;
+            }
+
+            $keys[] = $key;
+
+            if (!$clipped) {
+                $bottom = max($bottom, $float_bottom);
+            }
+        }
+
+        $row_height = $bottom + $bottom_space - $frame->get_position("y");
+
+        if (Helpers::lengthGreater($row_height, $available_height)) {
+            return $height;
+        }
+
+        foreach ($keys as $key) {
+            $page->remove_floating_frame($key);
+        }
+
+        return $bottom - $content_y;
     }
 
     public function get_min_max_content_width(): array

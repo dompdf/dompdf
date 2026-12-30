@@ -979,7 +979,18 @@ abstract class AbstractFrameDecorator extends Frame
         // Uncomment this to see the frames before they're laid out, instead of
         // during rendering.
         //echo $this->_frame; flush();
-        $this->_reflower->reflow($block);
+
+        if ($this->is_absolute()) {
+            $root = $this->get_root();
+
+            // Floats inside of an absolutely positioned frame do not affect
+            // content outside of it, and vice versa
+            $floating_frames = $root->replace_floating_frames([]);
+            $this->_reflower->reflow($block);
+            $root->replace_floating_frames($floating_frames);
+        } else {
+            $this->_reflower->reflow($block);
+        }
     }
 
     /**
