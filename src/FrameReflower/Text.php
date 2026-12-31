@@ -237,6 +237,7 @@ class Text extends AbstractFrameReflower
 
                 // Always force the first character onto the line
                 $str = $j === 0 ? $s . $c : $s;
+                $str = $this->adjust_kinsoku_overflow_wrap($word, $str);
             } else {
                 $str = $word;
             }
@@ -244,6 +245,79 @@ class Text extends AbstractFrameReflower
 
         $offset = mb_strlen($str, "UTF-8");
         return $offset;
+    }
+
+    /**
+     * After overflow-wrap inside one word of the current text frame, keep
+     * listed Japanese punctuation off the next line start and listed openers
+     * off this line end. Moves only on extended grapheme cluster boundaries.
+     * Leaves the fitted prefix unchanged when it already splits a cluster.
+     * A single remaining cluster is kept.
+     *
+     * @param string $word
+     * @param string $fitted
+     * @return string
+     */
+    private function adjust_kinsoku_overflow_wrap($word, $fitted)
+    {
+        if ($fitted === "" || $fitted === $word) {
+            return $fitted;
+        }
+
+        $noStart = "、。，．！？」』】）〕］｝";
+        $noEnd = "「『【（〔［｛";
+        $fittedLen = mb_strlen($fitted, "UTF-8");
+        $splitLast = mb_substr($fitted, -1, 1, "UTF-8");
+        $splitNext = mb_substr($word, $fittedLen, 1, "UTF-8");
+
+        if (mb_strpos($noStart, $splitNext, 0, "UTF-8") === false
+            && mb_strpos($noEnd, $splitLast, 0, "UTF-8") === false
+        ) {
+            return $fitted;
+        }
+
+        if (!preg_match_all("/\\X/u", $fitted, $matches)) {
+            return $fitted;
+        }
+
+        $clusters = $matches[0];
+        $n = count($clusters);
+
+        if ($n < 1) {
+            return $fitted;
+        }
+
+        $rest = mb_substr($word, $fittedLen, null, "UTF-8");
+        $lastCluster = $clusters[$n - 1];
+
+        if (!preg_match("/\\A\\X/u", $lastCluster . $rest, $bound)
+            || $bound[0] !== $lastCluster
+            || !preg_match("/\\A\\X/u", $rest, $nextMatch)
+        ) {
+            return $fitted;
+        }
+
+        $clusters[] = $nextMatch[0];
+
+        while ($n > 1) {
+            $lastChar = mb_substr($clusters[$n - 1], 0, 1, "UTF-8");
+            $nextChar = mb_substr($clusters[$n], 0, 1, "UTF-8");
+
+            if (strlen($lastChar) === 1 && strlen($nextChar) === 1) {
+                break;
+            }
+
+            $badStart = mb_strpos($noStart, $nextChar, 0, "UTF-8") !== false;
+            $badEnd = mb_strpos($noEnd, $lastChar, 0, "UTF-8") !== false;
+
+            if (!$badStart && !$badEnd) {
+                break;
+            }
+
+            $n--;
+        }
+
+        return implode("", array_slice($clusters, 0, $n));
     }
 
     /**
