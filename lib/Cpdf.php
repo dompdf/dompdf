@@ -1258,8 +1258,15 @@ class Cpdf
                 $subset = $this->stringSubsets[$fontFileName] ?? [];
                 sort($subset);
 
-                // Load font
-                $font_obj = Font::load($fbfile);
+                // Load font. php-font-lib expects reads to return the
+                // requested length, which stream wrappers do not guarantee:
+                // parse a local copy of fonts from a font store
+                $localCopy = null;
+                if (FontStore\FontStoreStreamWrapper::isStorePath($fbfile)) {
+                    $localCopy = @tempnam($this->tmp, "cpdf_font_");
+                    copy($fbfile, $localCopy);
+                }
+                $font_obj = Font::load($localCopy ?? $fbfile);
                 $font_obj->parse();
 
                 // Define subset
@@ -1312,6 +1319,9 @@ class Cpdf
 
                 $font_obj->close();
                 unlink($tmp_name);
+                if ($localCopy !== null) {
+                    unlink($localCopy);
+                }
             }
 
             // create the font descriptor
@@ -3606,7 +3616,8 @@ EOT;
         $dir = dirname($font);
 
         $fontcache = $this->fontcache;
-        if ($fontcache == '') {
+        if ($fontcache == '' || FontStore\FontStoreStreamWrapper::isStorePath($font)) {
+            // Fonts from a font store keep their cached metrics in the store
             $fontcache = $dir;
         }
 
