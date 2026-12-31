@@ -496,6 +496,14 @@ class FontMetrics
                 return $cache[$familyRaw][$subtypeRaw] = $families[$family][$subtype];
             }
 
+            if (isset($families[$family])) {
+                $font = $this->matchFontWeight($families[$family], $subtype);
+
+                if ($font !== null) {
+                    return $cache[$familyRaw][$subtypeRaw] = $font;
+                }
+            }
+
             return null;
         }
 
@@ -510,7 +518,13 @@ class FontMetrics
             }
     
             $family = $families[$family];
-    
+
+            $font = $this->matchFontWeight($family, $subtype);
+
+            if ($font !== null) {
+                return $cache[$familyRaw][$subtypeRaw] = $font;
+            }
+
             foreach ($family as $sub => $font) {
                 if (strpos($subtype, $sub) !== false) {
                     return $cache[$familyRaw][$subtypeRaw] = $font;
@@ -532,6 +546,53 @@ class FontMetrics
             }
         }
         
+        return null;
+    }
+
+    /**
+     * Find the variant of a font family with the weight closest to the
+     * requested one.
+     *
+     * Only variants of the same style (italic or not) are considered. As bold
+     * text cannot be synthesized, weights of 600 and up are never matched with
+     * a lighter variant, and lower weights never with a bold one.
+     *
+     * @link https://www.w3.org/TR/css-fonts-4/#font-style-matching
+     *
+     * @param array  $variants The font files of the family, by subtype
+     * @param string $subtype  The subtype, as returned by {@link FontMetrics::getType()}
+     *
+     * @return string|null
+     */
+    private function matchFontWeight(array $variants, string $subtype): ?string
+    {
+        // Matches e.g. `normal`, `bold_italic`, `300`, `300_italic`
+        $pattern = '/^(?:(normal|bold|[1-9]00)(_italic)?|italic)$/';
+
+        if (!preg_match($pattern, $subtype, $match)) {
+            return null;
+        }
+
+        $weights = ["normal" => 400, "bold" => 700];
+        $weight = (int) ($weights[$match[1] ?? "normal"] ?? $match[1]);
+        $italic = $subtype === "italic" || isset($match[2]);
+
+        if ($weight < 400) {
+            $candidates = array_merge(range($weight, 100, -100), range($weight, 500, 100));
+        } elseif ($weight < 600) {
+            $candidates = [$weight, 400, 500, 300, 200, 100];
+        } else {
+            $candidates = array_merge(range($weight, 900, 100), range($weight, 600, -100));
+        }
+
+        foreach ($candidates as $candidate) {
+            $type = $this->getType($candidate . ($italic ? " italic" : ""));
+
+            if (isset($variants[$type])) {
+                return $variants[$type];
+            }
+        }
+
         return null;
     }
 
