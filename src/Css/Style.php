@@ -159,6 +159,7 @@ use Dompdf\Helpers;
  * @property string               $text_decoration
  * @property float|string         $text_indent                 Length in pt or a percentage value
  * @property string               $text_transform
+ * @property float|string         $text_underline_offset       Length in pt, a percentage value, or `auto`
  * @property float|string         $top                         Length in pt, a percentage value, or `auto`
  * @property array                $transform                   List of transforms
  * @property array                $transform_origin            Triplet of `[x, y, z]`, each value being a length in pt, or a percentage value for x and y
@@ -541,6 +542,7 @@ class Style
         "text_align" => true,
         "text_indent" => true,
         "text_transform" => true,
+        "text_underline_offset" => true,
         "visibility" => true,
         "voice_family" => true,
         "volume" => true,
@@ -593,6 +595,7 @@ class Style
             "padding_right",
             "padding_bottom",
             "padding_left",
+            "text_underline_offset",
             "word_spacing",
             "width",
             "height",
@@ -890,6 +893,7 @@ class Style
             $d["text_decoration"] = "none";
             $d["text_indent"] = 0.0;
             $d["text_transform"] = "none";
+            $d["text_underline_offset"] = "auto";
             $d["top"] = "auto";
             $d["unicode_bidi"] = "normal";
             $d["vertical_align"] = "baseline";
@@ -3393,6 +3397,14 @@ class Style
     protected function _compute_text_indent(string $val)
     {
         return $this->compute_length_percentage($val);
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-text-decor-4/#underline-offset
+     */
+    protected function _compute_text_underline_offset(string $val)
+    {
+        return strtolower($val) === "auto" ? "auto" : $this->compute_length_percentage($val);
     }
 
     /**

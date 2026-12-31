@@ -120,19 +120,29 @@ class Text extends AbstractRenderer
         while (isset($stack[0])) {
             $f = array_pop($stack);
 
-            if (($text_deco = $f->get_style()->text_decoration) === "none") {
+            $decorationStyle = $f->get_style();
+            if (($text_deco = $decorationStyle->text_decoration) === "none") {
                 continue;
             }
 
             $deco_y = $y; //$line->y;
-            $color = $f->get_style()->color;
+            $color = $decorationStyle->color;
 
             switch ($text_deco) {
                 default:
                     continue 2;
 
                 case "underline":
-                    $deco_y += $base - $descent + $underline_offset + $line_thickness / 2;
+                    $offset = $decorationStyle->text_underline_offset;
+                    if ($offset === "auto") {
+                        $deco_y += $base - $descent + $underline_offset;
+                    } else {
+                        // Explicit offsets start at the baseline. Percentages use
+                        // the font size of the box that established the underline.
+                        $deco_y += $this->_canvas->get_font_baseline($font, $size)
+                            + $decorationStyle->length_in_pt($offset);
+                    }
+                    $deco_y += $line_thickness / 2;
                     break;
 
                 case "overline":
