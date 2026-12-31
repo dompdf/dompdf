@@ -271,6 +271,18 @@ class Options
     private $isFontSubsettingEnabled = true;
 
     /**
+     * Whether to load fonts declared with @font-face only when they are used
+     *
+     * When enabled, a font declared in an @font-face rule is downloaded and
+     * processed the first time a frame uses that family, weight and style.
+     * When disabled, every declared font is loaded while parsing the
+     * stylesheet, whether the document uses it or not.
+     *
+     * @var bool
+     */
+    private $isFontFaceLazyLoadingEnabled = true;
+
+    /**
      * @var bool
      */
     private $debugPng = false;
@@ -416,6 +428,8 @@ class Options
                 $methodForCall = "setIsHtml5ParserEnabled";
             } elseif ($methodForMatch === 'enableFontSubsetting') {
                 $methodForCall = "setIsFontSubsettingEnabled";
+            } elseif ($methodForMatch === 'enableFontFaceLazyLoading') {
+                $methodForCall = "setIsFontFaceLazyLoadingEnabled";
             }
 
             if (method_exists($this, $methodForCall)) {
@@ -447,6 +461,8 @@ class Options
             $methodForCall = "getIsHtml5ParserEnabled";
         } elseif ($methodForMatch === 'enableFontSubsetting') {
             $methodForCall = "getIsFontSubsettingEnabled";
+        } elseif ($methodForMatch === 'enableFontFaceLazyLoading') {
+            $methodForCall = "getIsFontFaceLazyLoadingEnabled";
         }
 
         if (method_exists($this, $methodForCall)) {
@@ -952,6 +968,32 @@ class Options
     public function isFontSubsettingEnabled()
     {
         return $this->getIsFontSubsettingEnabled();
+    }
+
+    /**
+     * @param boolean $isFontFaceLazyLoadingEnabled
+     * @return $this
+     */
+    public function setIsFontFaceLazyLoadingEnabled($isFontFaceLazyLoadingEnabled)
+    {
+        $this->isFontFaceLazyLoadingEnabled = (bool) $isFontFaceLazyLoadingEnabled;
+        return $this;
+    }
+
+    /**
+     * @return boolean
+     */
+    public function getIsFontFaceLazyLoadingEnabled()
+    {
+        return $this->isFontFaceLazyLoadingEnabled;
+    }
+
+    /**
+     * @return boolean
+     */
+    public function isFontFaceLazyLoadingEnabled()
+    {
+        return $this->getIsFontFaceLazyLoadingEnabled();
     }
 
     /**
