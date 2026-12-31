@@ -1612,6 +1612,21 @@ class StyleTest extends TestCase
                 "color" => "var(--one)",
                 "--one" => "var(--one, var(--one))"
             ], "color", "#000000FF"],
+
+            'whitespace_around_name' => [[
+                "background_color" => "var( --bg )",
+                "--bg" => "#ff0000FF",
+            ], "background_color", "#ff0000FF"],
+
+            'whitespace_around_name_with_fallback' => [[
+                "background_color" => "var( --bg , #000000FF)",
+                "--bg" => "#ff0000FF",
+            ], "background_color", "#ff0000FF"],
+
+            'line_breaks_around_name' => [[
+                "border" => "2px solid var(\n\t--bg\r\n)",
+                "--bg" => "#ff0000FF",
+            ], "border_top_color", "#ff0000FF"],
         ];
     }
 
@@ -1738,6 +1753,7 @@ class StyleTest extends TestCase
             'undefined-inherit' => ['undefined-inherit', 'transparent'],
             'inherit' => ['inherit', '#ffffffFF'],
             'invalid-inherit' => ['invalid-inherit', 'transparent'],
+            'whitespace-reference' => ['whitespace-reference', '#ffffffFF'],
         ];
     }
 
@@ -1786,6 +1802,10 @@ class StyleTest extends TestCase
                 --inherited-property: inherit;
                 background-color: var(--inherited-property);
             }
+            #whitespace-reference {
+                --alias: var( --custom-color, #000000ff );
+                background-color: var(--alias);
+            }
         </style>
     </head>
     <body>
@@ -1800,6 +1820,7 @@ class StyleTest extends TestCase
         <div id="undefined"></div>
         <div id="undefined-inherit"></div>
         <div id="invalid-inherit"></div>
+        <div id="whitespace-reference"></div>
     </body>
 </html>';
 
