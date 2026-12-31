@@ -336,44 +336,33 @@ abstract class AbstractRenderer
         $bg_width = round((float)($width * $dpi) / 72);
         $bg_height = round((float)($height * $dpi) / 72);
 
+        $bg_size = $style->background_size;
+        if (is_array($bg_size)) {
+            foreach ([$bg_width, $bg_height] as $axis => $reference) {
+                if ($this->is_background_expression($bg_size[$axis])) {
+                    $bg_size[$axis] = max(0.0, $this->background_expression_in_pt($style, $bg_size[$axis], $reference, $dpi));
+                }
+            }
+        }
+
         list($img_w, $img_h) = $this->_resize_background_image(
             $img_w,
             $img_h,
             $bg_width,
             $bg_height,
-            $style->background_size,
+            $bg_size,
             $dpi
         );
-        //Need %bg_x, $bg_y as background pos, where img starts, converted to pixel
+
+        if ($img_w <= 0 || $img_h <= 0) {
+            return;
+        }
 
         list($bg_x, $bg_y) = $style->background_position;
-
-        if (Helpers::is_percent($bg_x)) {
-            // The point $bg_x % from the left edge of the image is placed
-            // $bg_x % from the left edge of the background rectangle
-            $p = ((float)$bg_x) / 100.0;
-            $x1 = $p * $img_w;
-            $x2 = $p * $bg_width;
-
-            $bg_x = $x2 - $x1;
-        } else {
-            $bg_x = (float)($style->length_in_pt($bg_x) * $dpi) / 72;
-        }
-
+        $bg_x = $this->background_position_in_pixels($style, $bg_x, $bg_width, $img_w, $dpi);
         $bg_x = round($bg_x + (float)$style->length_in_pt($style->border_left_width) * $dpi / 72);
 
-        if (Helpers::is_percent($bg_y)) {
-            // The point $bg_y % from the left edge of the image is placed
-            // $bg_y % from the left edge of the background rectangle
-            $p = ((float)$bg_y) / 100.0;
-            $y1 = $p * $img_h;
-            $y2 = $p * $bg_height;
-
-            $bg_y = $y2 - $y1;
-        } else {
-            $bg_y = (float)($style->length_in_pt($bg_y) * $dpi) / 72;
-        }
-
+        $bg_y = $this->background_position_in_pixels($style, $bg_y, $bg_height, $img_h, $dpi);
         $bg_y = round($bg_y + (float)$style->length_in_pt($style->border_top_width) * $dpi / 72);
 
         //clip background to the image area on partial repeat. Nothing to do if img off area
@@ -696,6 +685,33 @@ abstract class AbstractRenderer
         }
 
         $this->_canvas->clipping_end();
+    }
+
+    private function is_background_expression($value): bool
+    {
+        // Style retains percentage expressions and resolves absolute lengths to points.
+        return is_string($value) && strpos($value, "(") !== false;
+    }
+
+    private function background_expression_in_pt(Style $style, string $value, float $reference, int $dpi): float
+    {
+        $length = (float) $style->length_in_pt($value, $reference * 72 / $dpi);
+        return is_finite($length) ? $length : 0.0;
+    }
+
+    private function background_position_in_pixels(Style $style, $position, float $area, float $image, int $dpi): float
+    {
+        if ($this->is_background_expression($position)) {
+            return $this->background_expression_in_pt($style, $position, $area - $image, $dpi) * $dpi / 72;
+        }
+
+        if (Helpers::is_percent($position)) {
+            // Align the points at the given percentage of the area and of the image.
+            $percentage = (float) $position / 100.0;
+            return $percentage * $area - $percentage * $image;
+        }
+
+        return (float) ($style->length_in_pt($position) * $dpi) / 72;
     }
 
     /**
