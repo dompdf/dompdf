@@ -192,6 +192,11 @@ thead {
   vertical-align: middle;
 }
 
+/* keep the table header on the same page as the first row after it */
+thead > tr {
+  page-break-after: avoid;
+}
+
 tfoot {
   display: table-footer-group;
   vertical-align: middle;
