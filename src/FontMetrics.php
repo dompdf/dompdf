@@ -59,6 +59,23 @@ class FontMetrics
     protected $fontFamilies;
 
     /**
+     * Fonts registered by this instance, with absolute paths
+     *
+     * Kept so that fonts registered before a change of the font directory
+     * remain available after the registry is reloaded from the new directory.
+     *
+     * @var array
+     */
+    private $runtimeFonts = [];
+
+    /**
+     * Resolved fonts by family and subtype, see {@link getFont()}
+     *
+     * @var array
+     */
+    private $resolvedFonts = [];
+
+    /**
      * @var Options
      */
     private $options;
@@ -116,12 +133,21 @@ class FontMetrics
     {
         $file = $this->options->getRootDir() . "/lib/fonts/installed-fonts.dist.json";
         $this->bundledFonts = json_decode(file_get_contents($file), true);
+        $this->userFonts = [];
 
         if (is_readable($this->getUserFontsFilePath())) {
-            $this->userFonts = json_decode(file_get_contents($this->getUserFontsFilePath()), true);
+            $userFonts = json_decode(file_get_contents($this->getUserFontsFilePath()), true);
+            $this->userFonts = is_array($userFonts) ? $userFonts : [];
         } else {
             $this->loadFontFamiliesLegacy();
         }
+
+        foreach ($this->runtimeFonts as $family => $variants) {
+            $this->userFonts[$family] = array_merge($this->userFonts[$family] ?? [], $variants);
+        }
+
+        unset($this->fontFamilies);
+        $this->resolvedFonts = [];
     }
 
     private function loadFontFamiliesLegacy()
@@ -200,7 +226,9 @@ class FontMetrics
         $localFile = $prefix . "_" . $remoteHash;
         $localFilePath = $this->getOptions()->getFontDir() . "/" . $localFile;
 
-        if (isset($entry[$styleString]) && $localFilePath == $entry[$styleString]) {
+        if (isset($entry[$styleString]) && $localFilePath == $entry[$styleString]
+            && is_file("$localFilePath.ufm") && is_file("$localFilePath.ttf")
+        ) {
             return true;
         }
 
@@ -465,7 +493,7 @@ class FontMetrics
      */
     public function getFont($familyRaw, $subtypeRaw = "normal")
     {
-        static $cache = [];
+        $cache = &$this->resolvedFonts;
 
         if (!$familyRaw) {
             $familyRaw = $familyRaw === null ? 0 : $this->options->getDefaultFont();
@@ -667,9 +695,16 @@ class FontMetrics
      */
     public function setFontFamily($fontname, $entry)
     {
-        $this->userFonts[mb_strtolower($fontname, "UTF-8")] = $entry;
+        $family = mb_strtolower($fontname, "UTF-8");
+        $this->userFonts[$family] = $entry;
         $this->saveFontFamilies();
         unset($this->fontFamilies);
+        $this->resolvedFonts = [];
+
+        $fontDir = $this->options->getFontDir();
+        $this->runtimeFonts[$family] = array_map(function ($variant) use ($fontDir) {
+            return basename($variant) === $variant ? $fontDir . "/" . $variant : $variant;
+        }, (array) $entry);
     }
 
     /**
@@ -686,8 +721,20 @@ class FontMetrics
      */
     public function setOptions(Options $options)
     {
+        $previous = $this->options;
         $this->options = $options;
         unset($this->fontFamilies);
+        $this->resolvedFonts = [];
+
+        // The font registry is read from the font directory. Reload it when
+        // the directory changes, e.g. when options are set after construction
+        if ($previous !== null
+            && ($previous->getFontDir() !== $options->getFontDir()
+                || $previous->getRootDir() !== $options->getRootDir())
+        ) {
+            $this->loadFontFamilies();
+        }
+
         return $this;
     }
 
