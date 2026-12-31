@@ -37,4 +37,22 @@ class CacheTest extends TestCase
         $cache = Image\Cache::resolve_url($url, $protocol, $host, $base_path, $options);
         $this->assertEquals($expected, $cache[0]);
     }
+
+    public function testClearForgetsImageSize(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), "dompdf_test_");
+
+        try {
+            copy(__DIR__ . "/../_files/jamaica.jpg", $file);
+            $this->assertSame([2048, 1536, "jpeg"], array_slice(Helpers::dompdf_getimagesize($file), 0, 3));
+
+            Image\Cache::clear();
+
+            // Same file name, another image
+            copy(__DIR__ . "/../_files/square.svg", $file);
+            $this->assertEquals([100, 100, "svg"], array_slice(Helpers::dompdf_getimagesize($file), 0, 3));
+        } finally {
+            unlink($file);
+        }
+    }
 }
