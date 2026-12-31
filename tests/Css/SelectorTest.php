@@ -37,6 +37,48 @@ class SelectorTest extends TestCase
         return preg_replace($patterns, $replacements, $selector);
     }
 
+    public static function specificityProvider(): array
+    {
+        // Number of ID selectors; class selectors, attribute selectors, and
+        // pseudo-classes; type selectors and pseudo-elements
+        return [
+            ["*", 0, 0, 0],
+            ["li", 0, 0, 1],
+            ["ul li", 0, 0, 2],
+            ["ul ol + li", 0, 0, 3],
+            ["h1 + *[rel=up]", 0, 1, 1],
+            ["ul ol li.red", 0, 1, 3],
+            ["li.red.level", 0, 2, 1],
+            [".menu .item", 0, 2, 0],
+            [".row > *", 0, 1, 0],
+            ["h1 ~ .note", 0, 1, 1],
+            ["#x34y", 1, 0, 0],
+            ["#menu a:first-child", 1, 1, 1],
+            [".note::before", 0, 1, 1],
+            [".note:before", 0, 1, 1],
+            ["a[href^=\"#\"]", 0, 1, 1],
+            ["a[title=\"a > b ~ c.d\"]", 0, 1, 1],
+            [".sm\\:w-1", 0, 1, 0],
+            [".w-\\[1\\.5em\\] > \\70", 0, 1, 1],
+            [".\\31  p", 0, 1, 1]
+        ];
+    }
+
+    /**
+     * @dataProvider specificityProvider
+     */
+    public function testSpecificity(string $selector, int $ids, int $classes, int $types): void
+    {
+        $s = $this->stylesheet();
+        $specificity = $s->specificity($this->preProcess($selector), $s::ORIG_UA);
+
+        $this->assertSame([$ids, $classes, $types], [
+            $specificity >> 16 & 0xFF,
+            $specificity >> 8 & 0xFF,
+            $specificity & 0xFF
+        ]);
+    }
+
     public static function selectorMatchesProvider(): array
     {
         // Elements expected to matched by each selector are marked with the
