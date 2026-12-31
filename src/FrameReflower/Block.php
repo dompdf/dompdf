@@ -494,20 +494,23 @@ class Block extends AbstractFrameReflower
                     }
 
                     $frames = $line->get_frames();
-                    $other_frame_count = 0;
+                    $line_text = "";
 
                     foreach ($frames as $frame) {
-                        if (!($frame instanceof TextFrameDecorator)) {
-                            $other_frame_count++;
-                        }
+                        $line_text .= $frame instanceof TextFrameDecorator ? $frame->get_text() : "x";
                     }
 
-                    $word_count = $line->wc + $other_frame_count;
+                    // Only standard spaces are stretched when the text is
+                    // rendered. Trailing white space (which is not trimmed
+                    // when preserved) is not visible, so leave it out
+                    $space_count = mb_substr_count(rtrim($line_text), " ");
 
-                    // Set the spacing for each child
-                    if ($word_count > 1) {
+                    // Set the spacing for each child. Do not justify lines that
+                    // end in a preserved line break, and do not compress lines
+                    // that are too wide
+                    if ($space_count > 0 && substr($line_text, -1) !== "\n") {
                         $indent = $i === 0 ? $text_indent : 0;
-                        $spacing = ($width - $line->get_width() - $indent) / ($word_count - 1);
+                        $spacing = max(0, $width - $line->get_width() - $indent) / $space_count;
                     } else {
                         $spacing = 0;
                     }
