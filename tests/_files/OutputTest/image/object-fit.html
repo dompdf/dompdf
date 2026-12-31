@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<meta charset="UTF-8">
+<style>
+@page {
+    size: 400pt 400pt;
+    margin: 10pt;
+}
+
+div {
+    margin-bottom: 8pt;
+}
+
+img {
+    margin: 2pt;
+    border: 1pt solid black;
+    background-color: #ddd;
+}
+
+.wide {
+    width: 66pt;
+    height: 24pt;
+}
+
+.tall {
+    width: 30pt;
+    height: 60pt;
+}
+
+.large {
+    width: 66pt;
+    height: 66pt;
+}
+
+.contain {
+    object-fit: contain;
+}
+
+.cover {
+    object-fit: cover;
+}
+
+.none {
+    object-fit: none;
+}
+
+.scale-down {
+    object-fit: scale-down;
+}
+</style>
+</head>
+
+<body>
+<div>
+    <img class="wide fill" src="object-fit.png">
+    <img class="wide contain" src="object-fit.png">
+    <img class="wide cover" src="object-fit.png">
+    <img class="wide none" src="object-fit.png">
+    <img class="wide scale-down" src="object-fit.png">
+</div>
+<div>
+    <img class="tall fill" src="object-fit.png">
+    <img class="tall contain" src="object-fit.png">
+    <img class="tall cover" src="object-fit.png">
+    <img class="tall none" src="object-fit.png">
+    <img class="tall scale-down" src="object-fit.png">
+</div>
+<div>
+    <img class="large fill" src="object-fit.png">
+    <img class="large contain" src="object-fit.png">
+    <img class="large cover" src="object-fit.png">
+    <img class="large none" src="object-fit.png">
+    <img class="large scale-down" src="object-fit.png">
+</div>
+<div>
+    <img class="tall cover" style="object-position: left" src="object-fit.png">
+    <img class="tall cover" style="object-position: 100% 0" src="object-fit.png">
+    <img class="tall contain" style="object-position: top" src="object-fit.png">
+    <img class="tall contain" style="object-position: 50% -5pt" src="object-fit.png">
+    <img class="tall none" style="object-position: 10pt calc(100% - 10pt)" src="object-fit.png">
+    <img class="tall" style="object-position: 10pt 10pt" src="object-fit.png">
+    <img class="tall cover" style="border-radius: 15pt" src="object-fit.png">
+</div>
+</body>
+
+</html>

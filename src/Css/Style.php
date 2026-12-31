@@ -120,6 +120,8 @@ use Dompdf\Helpers;
  * @property float|string         $max_width                   Length in pt, a percentage value, or `none`
  * @property float|string         $min_height                  Length in pt, a percentage value, or `auto`
  * @property float|string         $min_width                   Length in pt, a percentage value, or `auto`
+ * @property string               $object_fit                  `fill`, `contain`, `cover`, `none`, or `scale-down`
+ * @property array                $object_position             Pair of `[x, y]`, each value being a length in pt or a percentage value
  * @property float                $opacity                     Number in the range [0, 1]
  * @property int                  $orphans
  * @property array|string         $outline_color
@@ -587,6 +589,7 @@ class Style
             "margin_right",
             "margin_bottom",
             "margin_left",
+            "object_position",
             "outline_width",
             "outline_offset",
             "padding_top",
@@ -906,6 +909,8 @@ class Style
             // CSS3
             $d["opacity"] = 1.0;
             $d["background_size"] = ["auto", "auto"];
+            $d["object_fit"] = "fill";
+            $d["object_position"] = ["50%", "50%"];
             $d["transform"] = [];
             $d["transform_origin"] = ["50%", "50%", 0.0];
 
@@ -2981,6 +2986,19 @@ class Style
      */
     protected function _compute_background_position(string $val)
     {
+        return $this->compute_position($val);
+    }
+
+    /**
+     * Compute a position given by one or two values.
+     *
+     * @param string $val
+     *
+     * @return array|null Pair of `[x, y]`, each value being a length in pt or a
+     *                    percentage value, or `null` if the value is invalid.
+     */
+    protected function compute_position(string $val): ?array
+    {
         $val = strtolower($val);
         $parts = $this->parse_property_value($val);
         $count = \count($parts);
@@ -4524,6 +4542,24 @@ class Style
     protected function _compute_widows(string $val)
     {
         return $this->compute_integer($val);
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-images-3/#propdef-object-fit
+     */
+    protected function _compute_object_fit(string $val)
+    {
+        $keywords = ["fill", "contain", "cover", "none", "scale-down"];
+        $val = strtolower($val);
+        return \in_array($val, $keywords, true) ? $val : null;
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-images-3/#propdef-object-position
+     */
+    protected function _compute_object_position(string $val)
+    {
+        return $this->compute_position($val);
     }
 
     /**
