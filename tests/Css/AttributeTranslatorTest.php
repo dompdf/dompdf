@@ -69,6 +69,38 @@ HTML
                         ["list-style-type" => "upper-roman"]
                     ]
                 ]
+            ],
+            "hr size" => [
+                <<<HTML
+<hr>
+<hr size="1">
+<hr size="1" noshade>
+<hr size="2">
+<hr size="5">
+HTML
+,
+                [
+                    "hr" => [
+                        ["border-top-width" => 0.75, "border-bottom-width" => 0.75],
+                        ["border-top-width" => 0.75, "border-bottom-width" => 0.0],
+                        ["border-top-width" => 0.75, "border-bottom-width" => 0.0],
+                        ["border-top-width" => 0.75, "border-bottom-width" => 0.75],
+                        ["border-top-width" => 1.875, "border-bottom-width" => 1.875]
+                    ]
+                ]
+            ],
+            "hr size invalid" => [
+                <<<HTML
+<hr size="0">
+<hr size="">
+HTML
+,
+                [
+                    "hr" => [
+                        ["border-top-width" => 0.75, "border-bottom-width" => 0.75],
+                        ["border-top-width" => 0.75, "border-bottom-width" => 0.75]
+                    ]
+                ]
             ]
         ];
     }
