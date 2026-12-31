@@ -208,7 +208,10 @@ class StyleTest extends TestCase
             [[ "width" => "100pt" ], 1000.0, 100.0],
             [[ "width" => "calc(100% + 100%)", "font-size: 12pt;" ], 1000.0, 2000.0],
             [[ "width" => "calc(100% + var(--expand-by))", "--expand-by" => "100pt"], 1000.0, 1100.0],
-            [[ "width" => "calc(100% + var(--invalid))"], 1000.0, "auto"]
+            [[ "width" => "calc(100% + var(--invalid))"], 1000.0, "auto"],
+            [[ "width" => "var(--zero)", "--zero" => "0" ], 1000.0, 0.0],
+            [[ "width" => "var(--invalid, 0)" ], 1000.0, 0.0],
+            [[ "width" => "calc(var(--zero) + 30pt)", "--zero" => "0" ], 1000.0, 30.0]
         ];
     }
     
@@ -231,6 +234,31 @@ class StyleTest extends TestCase
         }
 
         $this->assertSame($expected, $result);
+    }
+
+    public static function zeroVarShorthandProvider(): array
+    {
+        return [
+            "value" => ["var(--zero)"],
+            "fallback" => ["var(--invalid, 0)"]
+        ];
+    }
+
+    /**
+     * @dataProvider zeroVarShorthandProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('zeroVarShorthandProvider')]
+    public function testShorthandZeroVar(string $value): void
+    {
+        $dompdf = new Dompdf();
+        $sheet = new Stylesheet($dompdf);
+        $style = new Style($sheet);
+
+        $style->set_prop("--zero", "0");
+        $style->set_prop("padding", "24pt");
+        $style->set_prop("padding", $value);
+
+        $this->assertSame(0.0, $style->length_in_pt($style->padding_left));
     }
 
     public static function cssImageBasicProvider(): array
