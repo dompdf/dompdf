@@ -3300,7 +3300,19 @@ class Style
             $props["line_height"] = $lineHeight[0];
         }
 
-        $props["font_family"] = implode("", $fontFamily);
+        // Take the family list from the source text, as joining the components
+        // would not keep the spacing of unquoted names (`DejaVu Sans Mono`,
+        // `04b_03`)
+        $offset = 0;
+        foreach (\array_slice($components, 0, -\count($fontFamily)) as $component) {
+            $offset = strpos($value, $component, $offset) + \strlen($component);
+        }
+
+        // Normalize whitespace outside of quoted names
+        $string = self::CSS_STRING;
+        $family = trim(substr($value, $offset));
+        $family = preg_replace("/(?:$string)(*SKIP)(*FAIL)|\s*,\s*/", ",", $family);
+        $props["font_family"] = preg_replace("/(?:$string)(*SKIP)(*FAIL)|\s+/", " ", $family);
 
         return $props;
     }
