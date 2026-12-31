@@ -1318,6 +1318,8 @@ class Stylesheet
 
         // Something more legible:
         // ... does not handle '{' within strings, e.g. [attr="string {}"]
+        // ... the @page body may contain one level of nested blocks (margin boxes),
+        // otherwise it ends at the first '}'
         $re = <<<EOL
             /
                 # Skip leading whitespace
@@ -1343,7 +1345,7 @@ class Stylesheet
                         (?<CSS_ATIMPORT_MEDIA_QUERY>.*?)
                     );)
                     (?(CSS_ATMEDIA)\s*(?<CSS_ATMEDIA_RULE>[^{]*){(?<CSS_ATMEDIA_BODY> (?:[^{}]*|(?R) \s*)+? )})
-                    (?(CSS_ATPAGE)\s*(?<CSS_ATPAGE_RULE>[^{]*){(?<CSS_ATPAGE_BODY>.*?)})
+                    (?(CSS_ATPAGE)\s*(?<CSS_ATPAGE_RULE>[^{]*){(?<CSS_ATPAGE_BODY>(?:[^{}]++|{[^{}]*+})*+(?=})|.*?)})
                     (?(CSS_AT)\s*([^{;]*)(;|{(?<CSS_AT_BODY> (?:[^{}]*|(?R) \s*)+? )}))
                 )
                 
@@ -1461,11 +1463,15 @@ EOL;
                                 break 2;
                         }
 
+                        // Margin boxes (e.g. @top-center) are not supported, remove
+                        // them to keep the declarations around them
+                        $page_body = preg_replace('/@[\w-]+\s*{[^}]*}/', "", $match["CSS_ATPAGE_BODY"]);
+
                         // Store the style for later...
                         if (empty($this->_page_styles[$key])) {
-                            $this->_page_styles[$key] = $this->_parse_properties($match["CSS_ATPAGE_BODY"]);
+                            $this->_page_styles[$key] = $this->_parse_properties($page_body);
                         } else {
-                            $this->_page_styles[$key]->merge($this->_parse_properties($match["CSS_ATPAGE_BODY"]));
+                            $this->_page_styles[$key]->merge($this->_parse_properties($page_body));
                         }
                         break;
 
