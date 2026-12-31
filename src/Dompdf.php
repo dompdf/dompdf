@@ -13,6 +13,7 @@ use Dompdf\Adapter\CPDF;
 use DOMXPath;
 use Dompdf\Frame\Factory;
 use Dompdf\Frame\FrameTree;
+use Dompdf\FrameDecorator\Table as TableFrameDecorator;
 use Dompdf\Image\Cache;
 use Dompdf\Css\Stylesheet;
 use Dompdf\Helpers;
@@ -830,6 +831,8 @@ class Dompdf
             }
             Factory::decorate_frame($frame, $this, $root);
         }
+
+        TableFrameDecorator::generateMissingTables($root);
 
         // Add meta information
         $title = $this->dom->getElementsByTagName("title");
