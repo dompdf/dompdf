@@ -123,7 +123,6 @@ class FrameTree implements IteratorAggregate
      * Returns a post-order iterator for all frames in the tree
      *
      * @deprecated Iterate the tree directly instead
-     * @return FrameTreeIterator
      */
     public function get_frames(): FrameTreeIterator
     {
@@ -132,8 +131,6 @@ class FrameTree implements IteratorAggregate
 
     /**
      * Returns a post-order iterator for all frames in the tree
-     *
-     * @return FrameTreeIterator
      */
     public function getIterator(): FrameTreeIterator
     {
@@ -295,8 +292,6 @@ class FrameTree implements IteratorAggregate
     }
 
     /**
-     * @param DOMElement $node
-     * @param DOMElement $new_node
      * @param string $pos
      *
      * @return mixed

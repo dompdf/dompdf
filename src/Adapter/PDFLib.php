@@ -468,9 +468,6 @@ class PDFLib implements Canvas
         return $this->_page_count;
     }
 
-    /**
-     * @param $num
-     */
     public function set_page_number($num)
     {
         $this->_page_number = (int)$num;
@@ -693,7 +690,6 @@ class PDFLib implements Canvas
     /**
      * Sets the gstate
      *
-     * @param $gstate_options
      * @return int
      */
     public function _set_gstate($gstate_options)

@@ -755,7 +755,6 @@ class Style
 
     /**
      * @param Stylesheet $stylesheet The stylesheet the style is associated with.
-     * @param int        $origin
      */
     public function __construct(Stylesheet $stylesheet, int $origin = Stylesheet::ORIG_AUTHOR)
     {
@@ -955,49 +954,31 @@ class Style
         $this->non_final_used = [];
     }
 
-    /**
-     * @param array $media_queries
-     */
     public function set_media_queries(array $media_queries): void
     {
         $this->_media_queries = $media_queries;
     }
 
-    /**
-     * @return array
-     */
     public function get_media_queries(): array
     {
         return $this->_media_queries;
     }
 
-    /**
-     * @param Frame $frame
-     */
     public function set_frame(Frame $frame): void
     {
         $this->_frame = $frame;
     }
 
-    /**
-     * @return Frame|null
-     */
     public function get_frame(): ?Frame
     {
         return $this->_frame;
     }
 
-    /**
-     * @param int $origin
-     */
     public function set_origin(int $origin): void
     {
         $this->_origin = $origin;
     }
 
-    /**
-     * @return int
-     */
     public function get_origin(): int
     {
         return $this->_origin;
@@ -1005,8 +986,6 @@ class Style
 
     /**
      * Returns the {@link Stylesheet} the style is associated with.
-     *
-     * @return Stylesheet
      */
     public function get_stylesheet(): Stylesheet
     {
@@ -1182,7 +1161,6 @@ class Style
     /**
      * Shunting-yard Algorithm
      * @param string $expr infix expression
-     * @return array
      */
     private function parse_func(string $expr): array
     {
@@ -1238,10 +1216,6 @@ class Style
 
     /**
      * Reverse Polish Notation
-     * @param array $rpn
-     * @param float $ref_size
-     * @param float|null $font_size
-     * @return float|null
      */
     private function evaluate_func(array $rpn, float $ref_size = 0, ?float $font_size = null): ?float
     {
@@ -1430,8 +1404,6 @@ class Style
      * default values, in case no parent style exists.
      *
      * https://www.w3.org/TR/css-cascade-3/#inheriting
-     *
-     * @param Style|null $parent
      */
     public function inherit(?Style $parent = null): void
     {
@@ -1496,8 +1468,6 @@ class Style
 
     /**
      * Override properties in this style with those in $style
-     *
-     * @param Style $style
      */
     public function merge(Style $style): void
     {
@@ -1765,8 +1735,6 @@ class Style
     /**
      * Get the specified value of a style property.
      *
-     * @param string $prop
-     *
      * @return mixed
      * @throws Exception
      */
@@ -1860,8 +1828,6 @@ class Style
     /**
      * Get the used or computed value of a style property, depending on whether
      * the used value has been determined yet.
-     *
-     * @param string $prop
      *
      * @return mixed
      * @throws Exception
@@ -2016,9 +1982,6 @@ class Style
         return Color::parse($color);
     }
 
-    /**
-     * @return string
-     */
     public function get_font_family_raw(): string
     {
         return trim($this->_props["font_family"] ?? "", " \t\n\r\x0B\"'");
@@ -2039,7 +2002,6 @@ class Style
      * actual font file.
      *
      * @param string[] $computed
-     * @return string
      *
      * @throws Exception
      *
@@ -2147,7 +2109,6 @@ class Style
 
     /**
      * @param string $computed
-     * @param bool   $current_is_parent
      *
      * @return array|string
      */
@@ -2204,7 +2165,6 @@ class Style
      * Returns the background image URI, or "none"
      *
      * @param string $computed
-     * @return string
      *
      * @link https://www.w3.org/TR/CSS21/colors.html#propdef-background-image
      */
@@ -2266,8 +2226,6 @@ class Style
      *                      "color" => [border-color (array)]),
      *       "bottom" ... )
      * ```
-     *
-     * @return array
      */
     public function get_border_properties(): array
     {
@@ -2297,9 +2255,6 @@ class Style
 
     /**
      * Return a single border-side property
-     *
-     * @param string $side
-     * @return string
      */
     protected function get_border_side(string $side): string
     {
@@ -2317,8 +2272,6 @@ class Style
      * `[width] [style] [color]`
      * e.g. "1px solid blue"
      *
-     * @return string
-     *
      * @link https://www.w3.org/TR/CSS21/box.html#border-shorthand-properties
      */
     protected function _get_border_top(): string
@@ -2326,25 +2279,16 @@ class Style
         return $this->get_border_side("top");
     }
 
-    /**
-     * @return string
-     */
     protected function _get_border_right(): string
     {
         return $this->get_border_side("right");
     }
 
-    /**
-     * @return string
-     */
     protected function _get_border_bottom(): string
     {
         return $this->get_border_side("bottom");
     }
 
-    /**
-     * @return string
-     */
     protected function _get_border_left(): string
     {
         return $this->get_border_side("left");
@@ -2469,7 +2413,6 @@ class Style
 
     /**
      * @param string $computed
-     * @return string
      *
      * @link https://www.w3.org/TR/css-ui-4/#propdef-outline-style
      */
@@ -2484,8 +2427,6 @@ class Style
      * Outline properties are returned just as specified in CSS:
      * `[width] [style] [color]`
      * e.g. "1px solid blue"
-     *
-     * @return string
      *
      * @link https://www.w3.org/TR/CSS21/box.html#border-shorthand-properties
      */
@@ -2502,7 +2443,6 @@ class Style
      * Returns the list style image URI, or "none"
      *
      * @param string $computed
-     * @return string
      *
      * @link https://www.w3.org/TR/CSS21/generate.html#propdef-list-style-image
      */
@@ -2532,8 +2472,6 @@ class Style
 
     /**
      * Parse a property value into its components.
-     *
-     * @param string $value
      *
      * @return string[]
      */
@@ -2568,10 +2506,6 @@ class Style
             || preg_match("/^#|rgb\(|rgba\(|cmyk\(/", $val);
     }
 
-    /**
-     * @param string $val
-     * @return string|null
-     */
     protected function compute_color_value(string $val): ?string
     {
         // https://www.w3.org/TR/css-color-4/#resolving-other-colors
@@ -2587,10 +2521,6 @@ class Style
         return \is_array($munged_color) ? $munged_color["hex"] : $munged_color;
     }
 
-    /**
-     * @param string $val
-     * @return int|null
-     */
     protected function compute_integer(string $val): ?int
     {
         $integer = self::CSS_INTEGER;
@@ -2599,10 +2529,6 @@ class Style
             : null;
     }
 
-    /**
-     * @param string $val
-     * @return float|null
-     */
     protected function compute_number(string $val): ?float
     {
         $number = self::CSS_NUMBER;
@@ -2611,10 +2537,6 @@ class Style
             : null;
     }
 
-    /**
-     * @param string $val
-     * @return float|null
-     */
     protected function compute_length(string $val): ?float
     {
         return strpos($val, "%") === false
@@ -2622,10 +2544,6 @@ class Style
             : null;
     }
 
-    /**
-     * @param string $val
-     * @return float|null
-     */
     protected function compute_length_positive(string $val): ?float
     {
         $computed = $this->compute_length($val);
@@ -2641,7 +2559,6 @@ class Style
     }
 
     /**
-     * @param string $val
      * @return float|string|null
      */
     protected function compute_length_percentage(string $val)
@@ -2659,7 +2576,6 @@ class Style
     }
 
     /**
-     * @param string $val
      * @return float|string|null
      */
     protected function compute_length_percentage_positive(string $val)
@@ -2680,10 +2596,7 @@ class Style
     }
 
     /**
-     * @param string $val
      * @param string $style_prop The corresponding border-/outline-style property.
-     *
-     * @return float|null
      *
      * @link https://www.w3.org/TR/css-backgrounds-3/#typedef-line-width
      */
@@ -2715,10 +2628,6 @@ class Style
         return $hasLineStyle ? $computed : 0.0;
     }
 
-    /**
-     * @param string $val
-     * @return string|null
-     */
     protected function compute_border_style(string $val): ?string
     {
         $val = strtolower($val);
@@ -2726,9 +2635,6 @@ class Style
     }
 
     /**
-     * @param string $val
-     * @return float|null
-     *
      * @link https://www.w3.org/TR/css3-values/#angles
      */
     protected function compute_angle_or_zero(string $val): ?float
@@ -2759,9 +2665,6 @@ class Style
 
     /**
      * Common computation logic for `background-position` and `transform-origin`.
-     *
-     * @param string $v1
-     * @param string $v2
      *
      * @return (float|string|null)[]
      */
@@ -3521,7 +3424,6 @@ class Style
     }
 
     /**
-     * @param string $val
      * @return float|string|null
      */
     protected function compute_box_inset(string $val)
@@ -3565,7 +3467,6 @@ class Style
     }
 
     /**
-     * @param string $val
      * @return float|string|null
      */
     protected function compute_margin(string $val)
@@ -3614,7 +3515,6 @@ class Style
     }
 
     /**
-     * @param string $val
      * @return float|string|null
      */
     protected function compute_padding(string $val)
@@ -3700,11 +3600,6 @@ class Style
         );
     }
 
-    /**
-     * @param string $prop
-     * @param string $value
-     * @return array
-     */
     protected function set_border_side(string $prop, string $value): array
     {
         $values = $this->parse_border_side($value);
@@ -4019,10 +3914,6 @@ class Style
     }
 
     /**
-     * @param string $value
-     * @param int    $default
-     * @param bool   $sumDuplicates
-     *
      * @return array|string|null
      */
     protected function compute_counter_prop(string $value, int $default, bool $sumDuplicates = false)
@@ -4475,10 +4366,6 @@ class Style
         return [$x, $y, $z];
     }
 
-    /**
-     * @param string $val
-     * @return string|null
-     */
     protected function parse_image_resolution(string $val): ?string
     {
         // If exif data could be get:
@@ -4560,7 +4447,6 @@ class Style
     }
 
     /**
-     * @param FontMetrics $fontMetrics
      * @return $this
      */
     public function setFontMetrics(FontMetrics $fontMetrics)
@@ -4582,8 +4468,6 @@ class Style
      *
      * This dumps the entire property array into a string via print_r.  Useful
      * for debugging.
-     *
-     * @return string
      */
     /*DEBUGCSS print: see below additional debugging util*/
     public function __toString(): string

@@ -323,7 +323,6 @@ class Dompdf
     }
 
     /**
-     * @param $file
      * @deprecated
      */
     public function load_html_file($file)
@@ -540,8 +539,6 @@ class Dompdf
      * does not know about HTML5 elements like `<figure>` or `<section>`, it
      * does not end an implied `<head>` when it encounters them, and the
      * content would be lost.
-     *
-     * @param DOMDocument $doc
      */
     private static function moveMisplacedHeadChildren(DOMDocument $doc): void
     {
@@ -579,7 +576,6 @@ class Dompdf
     }
 
     /**
-     * @param DOMNode $node
      * @deprecated
      */
     public static function remove_text_nodes(DOMNode $node)
@@ -587,9 +583,6 @@ class Dompdf
         self::removeTextNodes($node);
     }
 
-    /**
-     * @param DOMNode $node
-     */
     public static function removeTextNodes(DOMNode $node)
     {
         $children = [];
@@ -901,9 +894,6 @@ class Dompdf
 
     /**
      * Writes the output buffer in the log file
-     *
-     * @param string $logOutputFile
-     * @param float $startTime
      */
     private function writeLog(string $logOutputFile, float $startTime): void
     {
@@ -1040,7 +1030,6 @@ class Dompdf
     }
 
     /**
-     * @param array $options
      * @return $this
      * @deprecated
      */
@@ -1119,7 +1108,6 @@ class Dompdf
     }
 
     /**
-     * @param FrameTree $tree
      * @return $this
      */
     public function setTree(FrameTree $tree)
@@ -1161,7 +1149,6 @@ class Dompdf
      * Sets the protocol to use
      * FIXME validate these
      *
-     * @param string $protocol
      * @return $this
      */
     public function setProtocol(string $protocol)
@@ -1201,7 +1188,6 @@ class Dompdf
     /**
      * Sets the base hostname
      *
-     * @param string $baseHost
      * @return $this
      */
     public function setBaseHost(string $baseHost)
@@ -1243,7 +1229,6 @@ class Dompdf
     /**
      * Sets the base path
      *
-     * @param string $basePath
      * @return $this
      */
     public function setBasePath(string $basePath)
@@ -1343,7 +1328,6 @@ class Dompdf
      * Be aware that the instance will be replaced on render if the document
      * defines a paper size different from the canvas.
      *
-     * @param Canvas $canvas
      * @return $this
      */
     public function setCanvas(Canvas $canvas)
@@ -1376,7 +1360,6 @@ class Dompdf
     }
 
     /**
-     * @param Stylesheet $css
      * @return $this
      */
     public function setCss(Stylesheet $css)
@@ -1405,7 +1388,6 @@ class Dompdf
     }
 
     /**
-     * @param DOMDocument $dom
      * @return $this
      */
     public function setDom(DOMDocument $dom)
@@ -1432,7 +1414,6 @@ class Dompdf
     }
 
     /**
-     * @param Options $options
      * @return $this
      */
     public function setOptions(Options $options)
@@ -1555,7 +1536,6 @@ class Dompdf
     }
 
     /**
-     * @param FontMetrics $fontMetrics
      * @return $this
      */
     public function setFontMetrics(FontMetrics $fontMetrics)

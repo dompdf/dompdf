@@ -208,7 +208,6 @@ class Helpers
      * @param int|string $num
      *
      * @throws Exception
-     * @return string
      */
     public static function dec2roman($num): string
     {
@@ -256,7 +255,6 @@ class Helpers
      * @param int|string $num
      *
      * @throws Exception
-     * @return string
      */
     public static function dec2base26($num): string
     {
@@ -318,12 +316,6 @@ class Helpers
      * Restrict a length to the given range.
      *
      * If min > max, the result is min.
-     *
-     * @param float $length
-     * @param float $min
-     * @param float $max
-     *
-     * @return float
      */
     public static function clamp(float $length, float $min, float $max): float
     {
@@ -334,8 +326,6 @@ class Helpers
      * Determines whether $value is a percentage or not
      *
      * @param string|float|int $value
-     *
-     * @return bool
      */
     public static function is_percent($value): bool
     {
@@ -678,8 +668,6 @@ class Helpers
      *
      * Shim for use on systems running PHP < 7.2
      *
-     * @param string $c
-     * @param string|null $encoding
      * @return int|false
      */
     public static function uniord(string $c, ?string $encoding = null)
@@ -754,8 +742,6 @@ class Helpers
      *
      * Shim for use on systems running PHP < 7.2
      *
-     * @param int    $c
-     * @param string|null $encoding
      * @return string|false
      */
     public static function unichr(int $c, ?string $encoding = null)
@@ -1255,10 +1241,6 @@ class Helpers
         return [$content, $headers];
     }
 
-    /**
-     * @param string $str
-     * @return string
-     */
     public static function mb_ucwords(string $str): string
     {
         $max_len = mb_strlen($str, "UTF-8");
@@ -1294,11 +1276,6 @@ class Helpers
      * The implementation relies on the fact that we are neither dealing with
      * very large, nor with very small numbers in layout. Adapted from
      * https://floating-point-gui.de/errors/comparison/.
-     *
-     * @param float $a
-     * @param float $b
-     *
-     * @return bool
      */
     public static function lengthEqual(float $a, float $b): bool
     {

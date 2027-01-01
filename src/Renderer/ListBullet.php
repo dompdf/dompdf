@@ -20,7 +20,6 @@ use Dompdf\Image\Cache;
 class ListBullet extends AbstractRenderer
 {
     /**
-     * @param $type
      * @return mixed|string
      * @deprecated
      */
@@ -69,13 +68,6 @@ class ListBullet extends AbstractRenderer
         return $cache[$type] = "$text.";
     }
 
-    /**
-     * @param int      $n
-     * @param string   $type
-     * @param int|null $pad
-     *
-     * @return string
-     */
     private function make_counter(int $n, string $type, ?int $pad = null): string
     {
         $text = "";

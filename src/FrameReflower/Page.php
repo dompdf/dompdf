@@ -34,7 +34,6 @@ class Page extends AbstractFrameReflower
 
     /**
      * Page constructor.
-     * @param PageFrameDecorator $frame
      */
     function __construct(PageFrameDecorator $frame)
     {
@@ -88,8 +87,6 @@ class Page extends AbstractFrameReflower
     /**
      * Paged layout:
      * http://www.w3.org/TR/CSS21/page.html
-     *
-     * @param BlockFrameDecorator|null $block
      */
     function reflow(?BlockFrameDecorator $block = null)
     {

@@ -270,8 +270,6 @@ class Block extends AbstractFrameReflower
      * Determine the unrestricted height of content within the block
      * not by adding each line's height, but by getting the last line's position.
      * This because lines could have been pushed lower by a clearing element.
-     *
-     * @return float
      */
     protected function _calculate_content_height(): float
     {
@@ -684,9 +682,6 @@ class Block extends AbstractFrameReflower
         }
     }
 
-    /**
-     * @param AbstractFrameDecorator $child
-     */
     function process_clear(AbstractFrameDecorator $child)
     {
         $child_style = $child->get_style();
@@ -719,7 +714,6 @@ class Block extends AbstractFrameReflower
     }
 
     /**
-     * @param AbstractFrameDecorator $child
      * @param float $cb_x
      * @param float $cb_w
      */
@@ -775,9 +769,6 @@ class Block extends AbstractFrameReflower
         }
     }
 
-    /**
-     * @param BlockFrameDecorator|null $block
-     */
     function reflow(?BlockFrameDecorator $block = null)
     {
 

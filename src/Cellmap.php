@@ -119,9 +119,6 @@ class Cellmap
      */
     private $_fixed_layout = false;
 
-    /**
-     * @param TableFrameDecorator $table
-     */
     public function __construct(TableFrameDecorator $table)
     {
         $this->_table = $table;
@@ -160,9 +157,6 @@ class Cellmap
         return $this->_columns_locked;
     }
 
-    /**
-     * @param bool $fixed
-     */
     public function set_layout_fixed(bool $fixed)
     {
         $this->_fixed_layout = $fixed;
@@ -200,9 +194,6 @@ class Cellmap
         return $this->_columns;
     }
 
-    /**
-     * @param $columns
-     */
     public function set_columns($columns)
     {
         $this->_columns = $columns;
@@ -298,8 +289,6 @@ class Cellmap
     }
 
     /**
-     * @param Frame $frame
-     *
      * @return array|null
      */
     public function get_spanned_cells(Frame $frame)
@@ -314,8 +303,6 @@ class Cellmap
     }
 
     /**
-     * @param Frame $frame
-     *
      * @return bool
      */
     public function frame_exists_in_cellmap(Frame $frame)
@@ -326,8 +313,6 @@ class Cellmap
     }
 
     /**
-     * @param Frame $frame
-     *
      * @return array
      * @throws Exception
      */
@@ -364,8 +349,6 @@ class Cellmap
     }
 
     /**
-     * @param Frame $frame
-     *
      * @return int
      * @throws Exception
      */
@@ -387,8 +370,6 @@ class Cellmap
     }
 
     /**
-     * @param Frame $frame
-     *
      * @return int
      * @throws Exception
      * @throws Exception
@@ -447,10 +428,7 @@ class Cellmap
     /**
      * https://www.w3.org/TR/CSS21/tables.html#border-conflict-resolution
      *
-     * @param int    $i
-     * @param int    $j
      * @param string $h_v         `horizontal` or `vertical`
-     * @param array  $border_spec
      */
     protected function resolve_border(int $i, int $j, string $h_v, array $border_spec): void
     {
@@ -484,8 +462,6 @@ class Cellmap
 
     /**
      * Get the resolved border properties for the given frame.
-     *
-     * @param AbstractFrameDecorator $frame
      *
      * @return array[]
      */
@@ -850,8 +826,6 @@ class Cellmap
 
     /**
      * Remove a row from the cellmap.
-     *
-     * @param Frame
      */
     public function remove_row(Frame $row)
     {
@@ -1013,8 +987,6 @@ class Cellmap
 
     /**
      * Used for debugging:
-     *
-     * @return string
      */
     public function __toString(): string
     {

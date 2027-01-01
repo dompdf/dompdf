@@ -55,10 +55,6 @@ class Text extends AbstractFrameReflower
      */
     private $fontMetrics;
 
-    /**
-     * @param TextFrameDecorator $frame
-     * @param FontMetrics $fontMetrics
-     */
     public function __construct(TextFrameDecorator $frame, FontMetrics $fontMetrics)
     {
         parent::__construct($frame);
@@ -70,9 +66,6 @@ class Text extends AbstractFrameReflower
      *
      * * http://www.w3.org/TR/CSS21/text.html#propdef-text-transform
      * * http://www.w3.org/TR/CSS21/text.html#propdef-white-space
-     *
-     * @param string $text
-     * @return string
      */
     protected function pre_process_text(string $text): string
     {
@@ -116,10 +109,6 @@ class Text extends AbstractFrameReflower
     }
 
     /**
-     * @param string              $text
-     * @param BlockFrameDecorator $block
-     * @param bool                $nowrap
-     *
      * @return int|false
      */
     protected function line_break(string $text, BlockFrameDecorator $block, bool $nowrap = false)
@@ -247,7 +236,6 @@ class Text extends AbstractFrameReflower
     }
 
     /**
-     * @param string $text
      * @return int|false
      */
     protected function newline_break(string $text)
@@ -260,7 +248,6 @@ class Text extends AbstractFrameReflower
     }
 
     /**
-     * @param BlockFrameDecorator $block
      * @return bool|null Whether to add a new line at the end. `null` if reflow
      *         should be stopped.
      */
@@ -370,7 +357,6 @@ class Text extends AbstractFrameReflower
     }
 
     /**
-     * @param BlockFrameDecorator|null $block
      * @throws Exception
      */
     function reflow(?BlockFrameDecorator $block = null)
@@ -582,7 +568,6 @@ class Text extends AbstractFrameReflower
     }
 
     /**
-     * @param FontMetrics $fontMetrics
      * @return $this
      */
     public function setFontMetrics(FontMetrics $fontMetrics)

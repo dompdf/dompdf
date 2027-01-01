@@ -376,9 +376,6 @@ class Frame
         return $this->_next_sibling;
     }
 
-    /**
-     * @return FrameListIterator
-     */
     public function get_children(): FrameListIterator
     {
         return new FrameListIterator($this);
@@ -423,8 +420,6 @@ class Frame
     /**
      * Return the width of the margin box of the frame, in pt.  Meaningless
      * unless the width has been calculated properly.
-     *
-     * @return float
      */
     public function get_margin_width(): float
     {
@@ -444,8 +439,6 @@ class Frame
     /**
      * Return the height of the margin box of the frame, in pt.  Meaningless
      * unless the height has been calculated properly.
-     *
-     * @return float
      */
     public function get_margin_height(): float
     {
@@ -611,11 +604,6 @@ class Frame
             3 => $h, "h" => $h];
     }
 
-    /**
-     * @param float|null $opacity
-     *
-     * @return float
-     */
     public function get_opacity(?float $opacity = null): float
     {
         if ($opacity !== null) {
@@ -651,18 +639,12 @@ class Frame
         }
     }
 
-    /**
-     * @param Style $style
-     */
     public function set_style(Style $style): void
     {
         // $style->set_frame($this);
         $this->_style = $style;
     }
 
-    /**
-     * @param FrameDecorator\AbstractFrameDecorator $decorator
-     */
     public function set_decorator(FrameDecorator\AbstractFrameDecorator $decorator)
     {
         $this->_decorator = $decorator;
@@ -721,9 +703,6 @@ class Frame
         }
     }
 
-    /**
-     * @param float $opacity
-     */
     public function set_opacity(float $opacity): void
     {
         $parent = $this->get_parent();
@@ -731,9 +710,6 @@ class Frame
         $this->_opacity = $base_opacity * $opacity;
     }
 
-    /**
-     * @param LineBox $line
-     */
     public function set_containing_line(LineBox $line)
     {
         $this->_containing_line = $line;
@@ -791,8 +767,6 @@ class Frame
 
     /**
      * Tells if the frame is a text node
-     *
-     * @return bool
      */
     public function is_text_node(): bool
     {
@@ -803,9 +777,6 @@ class Frame
         return $this->_is_cache["text_node"] = ($this->get_node()->nodeName === "#text");
     }
 
-    /**
-     * @return bool
-     */
     public function is_positioned(): bool
     {
         if (isset($this->_is_cache["positioned"])) {
@@ -817,9 +788,6 @@ class Frame
         return $this->_is_cache["positioned"] = in_array($position, Style::POSITIONED_TYPES, true);
     }
 
-    /**
-     * @return bool
-     */
     public function is_absolute(): bool
     {
         if (isset($this->_is_cache["absolute"])) {
@@ -831,8 +799,6 @@ class Frame
 
     /**
      * Whether the frame is a block container.
-     *
-     * @return bool
      */
     public function is_block(): bool
     {
@@ -845,8 +811,6 @@ class Frame
 
     /**
      * Whether the frame has a block-level display type.
-     *
-     * @return bool
      */
     public function is_block_level(): bool
     {
@@ -861,8 +825,6 @@ class Frame
 
     /**
      * Whether the frame has an inline-level display type.
-     *
-     * @return bool
      */
     public function is_inline_level(): bool
     {
@@ -875,9 +837,6 @@ class Frame
         return $this->_is_cache["inline_level"] = in_array($display, Style::INLINE_LEVEL_TYPES, true);
     }
 
-    /**
-     * @return bool
-     */
     public function is_in_flow(): bool
     {
         if (isset($this->_is_cache["in_flow"])) {
@@ -887,9 +846,6 @@ class Frame
         return $this->_is_cache["in_flow"] = $this->get_style()->is_in_flow();
     }
 
-    /**
-     * @return bool
-     */
     public function is_pre(): bool
     {
         if (isset($this->_is_cache["pre"])) {
@@ -901,9 +857,6 @@ class Frame
         return $this->_is_cache["pre"] = in_array($white_space, ["pre", "pre-wrap"], true);
     }
 
-    /**
-     * @return bool
-     */
     public function is_table(): bool
     {
         if (isset($this->_is_cache["table"])) {
@@ -1104,7 +1057,6 @@ class Frame
     /**
      * Remove a child frame
      *
-     * @param Frame $child
      * @param bool  $update_node Whether or not to remove the DOM node
      *
      * @throws Exception

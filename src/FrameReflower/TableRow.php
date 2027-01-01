@@ -20,16 +20,12 @@ class TableRow extends AbstractFrameReflower
 {
     /**
      * TableRow constructor.
-     * @param TableRowFrameDecorator $frame
      */
     function __construct(TableRowFrameDecorator $frame)
     {
         parent::__construct($frame);
     }
 
-    /**
-     * @param BlockFrameDecorator|null $block
-     */
     function reflow(?BlockFrameDecorator $block = null)
     {
         /** @var TableRowFrameDecorator */

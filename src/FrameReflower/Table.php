@@ -33,7 +33,6 @@ class Table extends AbstractFrameReflower
 
     /**
      * Table constructor.
-     * @param TableFrameDecorator $frame
      */
     function __construct(TableFrameDecorator $frame)
     {
@@ -293,9 +292,6 @@ class Table extends AbstractFrameReflower
         return $height;
     }
 
-    /**
-     * @param BlockFrameDecorator|null $block
-     */
     function reflow(?BlockFrameDecorator $block = null)
     {
         /** @var TableFrameDecorator */

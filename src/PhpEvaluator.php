@@ -21,7 +21,6 @@ class PhpEvaluator
 
     /**
      * PhpEvaluator constructor.
-     * @param Canvas $canvas
      */
     public function __construct(Canvas $canvas)
     {
@@ -29,7 +28,6 @@ class PhpEvaluator
     }
 
     /**
-     * @param $code
      * @param array $vars
      */
     public function evaluate($code, $vars = [])
@@ -52,9 +50,6 @@ class PhpEvaluator
         eval($code);
     }
 
-    /**
-     * @param Frame $frame
-     */
     public function render(Frame $frame)
     {
         $this->evaluate($frame->get_node()->nodeValue);

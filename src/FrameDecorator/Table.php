@@ -58,7 +58,6 @@ class Table extends AbstractFrameDecorator
      * Class constructor
      *
      * @param Frame $frame the frame to decorate
-     * @param Dompdf $dompdf
      */
     public function __construct(Frame $frame, Dompdf $dompdf)
     {
@@ -151,8 +150,6 @@ class Table extends AbstractFrameDecorator
     /**
      * Static function to locate the parent table of a frame
      *
-     * @param Frame $frame
-     *
      * @return Table the table that is an ancestor of $frame
      */
     public static function find_parent_table(Frame $frame)
@@ -181,10 +178,6 @@ class Table extends AbstractFrameDecorator
     /**
      * Check for text nodes between valid table children that only contain white
      * space, except if white space is to be preserved.
-     *
-     * @param AbstractFrameDecorator $frame
-     *
-     * @return bool
      */
     private function isEmptyTextNode(AbstractFrameDecorator $frame): bool
     {

@@ -58,7 +58,6 @@ abstract class AbstractRenderer
     abstract function render(Frame $frame);
 
     /**
-     * @param Frame   $frame
      * @param float[] $border_box
      */
     protected function _render_background(Frame $frame, array $border_box): void
@@ -91,9 +90,7 @@ abstract class AbstractRenderer
     }
 
     /**
-     * @param Frame   $frame
      * @param float[] $border_box
-     * @param string  $corner_style
      */
     protected function _render_border(Frame $frame, array $border_box, string $corner_style = "bevel"): void
     {
@@ -177,9 +174,7 @@ abstract class AbstractRenderer
     }
 
     /**
-     * @param Frame   $frame
      * @param float[] $border_box
-     * @param string  $corner_style
      */
     protected function _render_outline(Frame $frame, array $border_box, string $corner_style = "bevel"): void
     {
@@ -699,12 +694,7 @@ abstract class AbstractRenderer
     }
 
     /**
-     * @param float        $img_width
-     * @param float        $img_height
-     * @param float        $container_width
-     * @param float        $container_height
      * @param array|string $bg_resize
-     * @param int          $dpi
      *
      * @return float[]
      */
@@ -952,7 +942,6 @@ abstract class AbstractRenderer
     }
 
     /**
-     * @param $c
      * @return mixed
      */
     protected function _tint($c)
@@ -965,7 +954,6 @@ abstract class AbstractRenderer
     }
 
     /**
-     * @param $c
      * @return mixed
      */
     protected function _shade($c)
@@ -1045,12 +1033,6 @@ abstract class AbstractRenderer
      *
      * The base pattern is adjusted so that it fits the given line length
      * symmetrically.
-     *
-     * @param string $style
-     * @param float  $width
-     * @param float  $length
-     *
-     * @return array
      */
     protected function dashPattern(string $style, float $width, float $length): array
     {
@@ -1257,9 +1239,6 @@ abstract class AbstractRenderer
         }
     }
 
-    /**
-     * @param float $opacity
-     */
     protected function _set_opacity(float $opacity): void
     {
         if ($opacity >= 0.0 && $opacity <= 1.0) {
@@ -1270,8 +1249,6 @@ abstract class AbstractRenderer
     /**
      * Add a named destination if the element has an ID or is an anchor element
      * with `name` attribute.
-     *
-     * @param DOMElement $node
      */
     protected function addNamedDest(DOMElement $node): void
     {
@@ -1292,7 +1269,6 @@ abstract class AbstractRenderer
      * Add a hyperlink if the element is an anchor element with `href`
      * attribute.
      *
-     * @param DOMElement $node
      * @param float[]    $borderBox
      */
     protected function addHyperlink(DOMElement $node, array $borderBox): void
@@ -1314,7 +1290,6 @@ abstract class AbstractRenderer
     /**
      * @param float[]      $box
      * @param array|string $color
-     * @param array        $style
      */
     protected function debugLayout(array $box, $color = "red", array $style = []): void
     {

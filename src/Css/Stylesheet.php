@@ -222,8 +222,6 @@ class Stylesheet
 
     /**
      * Set the base protocol
-     *
-     * @param string $protocol
      */
     function set_protocol(string $protocol)
     {
@@ -232,8 +230,6 @@ class Stylesheet
 
     /**
      * Set the base host
-     *
-     * @param string $host
      */
     function set_host(string $host)
     {
@@ -242,8 +238,6 @@ class Stylesheet
 
     /**
      * Set the base path
-     *
-     * @param string $path
      */
     function set_base_path(string $path)
     {
@@ -312,8 +306,6 @@ class Stylesheet
 
     /**
      * Create a new Style object associated with this stylesheet
-     *
-     * @return Style
      */
     function create_style(): Style
     {
@@ -419,13 +411,10 @@ class Stylesheet
     /**
      * @link https://www.w3.org/TR/CSS21/cascade.html#specificity
      *
-     * @param string $selector
      * @param int    $origin
      *    - Stylesheet::ORIG_UA: user agent style sheet
      *    - Stylesheet::ORIG_USER: user style sheet
      *    - Stylesheet::ORIG_AUTHOR: author style sheet
-     *
-     * @return int
      */
     protected function specificity(string $selector, int $origin = self::ORIG_AUTHOR): int
     {
@@ -469,11 +458,6 @@ class Stylesheet
 
     /**
      * Converts a CSS selector to an XPath query.
-     *
-     * @param string $selector
-     * @param bool   $firstPass
-     *
-     * @return array|null
      */
     protected function selectorToXpath(string $selector, bool $firstPass = false): ?array
     {
@@ -895,11 +879,6 @@ class Stylesheet
     /**
      * Parse an `nth-child` expression of the form `an+b`, `odd`, or `even`.
      *
-     * @param string $expr
-     * @param string $position
-     *
-     * @return string
-     *
      * @link https://www.w3.org/TR/selectors-3/#nth-child-pseudo
      */
     protected function selectorAnPlusB(string $expr, string $position): string
@@ -943,8 +922,6 @@ class Stylesheet
      * apply_styles() applies all currently loaded styles to the provided
      * {@link FrameTree}.  Aside from parsing CSS, this is the main purpose
      * of this class.
-     *
-     * @param FrameTree $tree
      */
     function apply_styles(FrameTree $tree)
     {
@@ -1252,9 +1229,6 @@ class Stylesheet
      * Long data URIs can exceed the PCRE limits of the regular expressions
      * used to parse CSS, so they are stored in the blob registry and
      * resolved again by {@link Stylesheet::resolve_url()}.
-     *
-     * @param string $css
-     * @return string
      */
     private function _replace_data_uris(string $css): string
     {
@@ -1876,8 +1850,6 @@ EOL;
      * https://www.w3.org/TR/CSS21/syndata.html#characters
      *
      * @param string $string The string to parse.
-     *
-     * @return string
      */
     public function parse_string(string $string): string
     {
@@ -1904,7 +1876,6 @@ EOL;
     }
 
     /**
-     * @param FontMetrics $fontMetrics
      * @return $this
      */
     public function setFontMetrics(FontMetrics $fontMetrics)
