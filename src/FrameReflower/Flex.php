@@ -514,14 +514,14 @@ class Flex extends Block
      *
      * @return bool
      */
-    private function has_definite_stretch(AbstractFrameDecorator $child): bool
+    public function has_definite_stretch(AbstractFrameDecorator $child): bool
     {
         $container = $this->_frame->get_style();
         $style = $child->get_style();
 
         return $this->_frame->is_row()
             && $container->flex_wrap === "nowrap"
-            && $container->height !== "auto"
+            && ($container->height !== "auto" || $this->is_stretched_flex_item($this->_frame))
             && $this->get_align($child) === "stretch"
             && $style->get_specified("margin_top") !== "auto"
             && $style->get_specified("margin_bottom") !== "auto";

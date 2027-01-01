@@ -429,7 +429,21 @@ abstract class AbstractFrameReflower
             return false;
         }
 
-        return $style->height === "auto";
+        return $style->height === "auto" && !$this->is_stretched_flex_item($parent);
+    }
+
+    /**
+     * Whether the frame is a flex item that gets the height of its container.
+     *
+     * @param AbstractFrameDecorator $frame
+     *
+     * @return bool
+     */
+    protected function is_stretched_flex_item(AbstractFrameDecorator $frame): bool
+    {
+        $container = $frame->get_parent();
+
+        return $container instanceof Flex && $container->get_reflower()->has_definite_stretch($frame);
     }
 
     /**

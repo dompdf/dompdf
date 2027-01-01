@@ -410,6 +410,29 @@ HTML
                     "b" => [50.0, 0.0, 50.0, 20.0]
                 ]
             ],
+            "maximum heights in stretched items" => [
+                <<<HTML
+<div style="display: flex; height: 100pt">
+    <div style="width: 50pt">
+        <div id="a" style="height: 80pt; max-height: 50%"></div>
+    </div>
+    <div style="display: flex; width: 50pt">
+        <div style="width: 50pt">
+            <div id="b" style="height: 80pt; max-height: 20%"></div>
+        </div>
+    </div>
+    <div style="align-self: flex-start; width: 50pt">
+        <div id="c" style="height: 80pt; max-height: 50%"></div>
+    </div>
+</div>
+HTML
+,
+                [
+                    "a" => [0.0, 0.0, 50.0, 50.0],
+                    "b" => [50.0, 0.0, 50.0, 20.0],
+                    "c" => [100.0, 0.0, 50.0, 80.0]
+                ]
+            ],
             "percentages of a stretched height" => [
                 <<<HTML
 <div style="display: flex; height: 100pt">
