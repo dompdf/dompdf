@@ -13,6 +13,7 @@ class ColorTest extends TestCase
             ["red", [1, 0, 0, 1.0]],
             ["lime", [0, 1, 0, 1.0]],
             ["blue", [0, 0, 1, 1.0]],
+            ["rebeccapurple", [0x66 / 0xff, 0x33 / 0xff, 0x99 / 0xff, 1.0]],
 
             // Hex notation
             ["#f00", [1, 0, 0, 1.0]],
@@ -36,6 +37,12 @@ class ColorTest extends TestCase
             ["rgb(100%, 0%, 0%, 20%)", [1, 0, 0, 0.2]],
             ["rgba(255, 0, 0)", [1, 0, 0, 1.0]],
             ["rgba(255, 0, 0, 0.2)", [1, 0, 0, 0.2]],
+
+            // Out-of-range channel values are clamped
+            ["rgb(300, -20, 0)", [1, 0, 0, 1.0]],
+            ["rgb(300 -20 0)", [1, 0, 0, 1.0]],
+            ["rgb(120%, -10%, 0%)", [1, 0, 0, 1.0]],
+            ["rgba(0, 255, 256, 0.2)", [0, 1, 1, 0.2]],
         ];
     }
 

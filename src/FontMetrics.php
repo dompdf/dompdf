@@ -92,7 +92,11 @@ class FontMetrics
      */
     public function saveFontFamilies()
     {
-        file_put_contents($this->getUserFontsFilePath(), json_encode($this->userFonts, JSON_PRETTY_PRINT));
+        $localTempFile = @tempnam($this->options->get("tempDir"), "dompdf-font-");
+        file_put_contents($localTempFile, json_encode($this->userFonts, JSON_PRETTY_PRINT));
+        if (rename($localTempFile, $this->getUserFontsFilePath()) === false) {
+            unlink($localTempFile);
+        }
     }
 
     /**
@@ -234,13 +238,14 @@ class FontMetrics
             return false;
         }
 
+        $localTempFileUfm = @tempnam($this->options->get("tempDir"), "dompdf-font-");
         $font->parse();
-        $font->saveAdobeFontMetrics("$localFilePath.ufm");
+        $font->saveAdobeFontMetrics($localTempFileUfm);
         $font->close();
 
-        unlink($localTempFile);
-
-        if ( !file_exists("$localFilePath.ufm") ) {
+        if (!filesize($localTempFileUfm)) {
+            unlink($localTempFileUfm);
+            unlink($localTempFile);
             return false;
         }
 
@@ -253,10 +258,14 @@ class FontMetrics
         }
 
         // Save the changes
-        file_put_contents($localFilePath.$fontExtension, $remoteFileContent);
-
-        if ( !file_exists($localFilePath.$fontExtension) ) {
-            unlink("$localFilePath.ufm");
+        if (rename($localTempFile, $localFilePath.$fontExtension) === false) {
+            unlink($localTempFile);
+            unlink($localTempFileUfm);
+            return false;
+        }
+        if (rename($localTempFileUfm, $localFilePath.".ufm") === false) {
+            unlink($localFilePath.$fontExtension);
+            unlink($localTempFileUfm);
             return false;
         }
 
