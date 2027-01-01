@@ -3446,6 +3446,27 @@ EOT;
     }
 
     /**
+     * return the encryption settings set via setEncryption(), if any
+     *
+     * @return array|null Array with 'user', 'owner' and 'p' keys, or null
+     *                    if encryption has not been set
+     */
+    function getEncryptionSettings()
+    {
+        if ($this->arc4_objnum == 0 || !isset($this->objects[$this->arc4_objnum]['info'])) {
+            return null;
+        }
+
+        $info = $this->objects[$this->arc4_objnum]['info'];
+
+        return [
+            'user' => $info['user'],
+            'owner' => $info['owner'],
+            'p' => $info['p'],
+        ];
+    }
+
+    /**
      * should be used for internal checks, not implemented as yet
      */
     function checkAllHere()

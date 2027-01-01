@@ -335,6 +335,47 @@ class DompdfTest extends TestCase
         $this->assertSame($c1, $c2);
     }
 
+    /**
+     * Test that encryption set on the canvas is preserved when `setPaper()`
+     * replaces the canvas because the paper size changes.
+     *
+     * @see https://github.com/dompdf/dompdf/issues/3417
+     */
+    public function testEncryptionPreservedOnSetPaper(): void
+    {
+        $options = new Options();
+        $options->setDefaultPaperSize("letter");
+
+        $dompdf = new Dompdf($options);
+        $dompdf->getCanvas()->get_cpdf()->setEncryption("userpass", "ownerpass");
+        $dompdf->setPaper("A4");
+        $dompdf->loadHtml("<html><body>Hello</body></html>");
+        $dompdf->render();
+
+        $this->assertStringContainsString("/Encrypt", $dompdf->output());
+    }
+
+    /**
+     * Test that encryption set on the canvas is preserved when a CSS
+     * `@page` size replaces the canvas during rendering.
+     *
+     * @see https://github.com/dompdf/dompdf/issues/3417
+     */
+    public function testEncryptionPreservedOnCssPageSize(): void
+    {
+        $options = new Options();
+        $options->setDefaultPaperSize("letter");
+
+        $dompdf = new Dompdf($options);
+        $dompdf->getCanvas()->get_cpdf()->setEncryption("userpass", "ownerpass");
+        $dompdf->loadHtml(
+            "<html><head><style>@page { size: A4; }</style></head><body>Hello</body></html>"
+        );
+        $dompdf->render();
+
+        $this->assertStringContainsString("/Encrypt", $dompdf->output());
+    }
+
     public function testSpaceAtStartOfSecondInlineTag()
     {
         $text_frame_contents = [];
