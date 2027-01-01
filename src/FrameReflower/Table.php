@@ -50,6 +50,15 @@ class Table extends AbstractFrameReflower
         $this->_state = null;
     }
 
+    /**
+     * The width of a table always includes its padding and border, which are
+     * subtracted together with the border spacing in `_assign_widths()`.
+     */
+    protected function get_content_box_width(float $width, ?float $cbw): float
+    {
+        return $width;
+    }
+
     protected function _assign_widths()
     {
         $style = $this->_frame->get_style();
@@ -260,7 +269,7 @@ class Table extends AbstractFrameReflower
         $style = $frame->get_style();
         $cb = $frame->get_containing_block();
 
-        $height = $style->length_in_pt($style->height, $cb["h"]);
+        $height = $this->resolve_height($cb["h"]);
 
         $cellmap = $frame->get_cellmap();
         $cellmap->assign_frame_heights();
@@ -376,6 +385,11 @@ class Table extends AbstractFrameReflower
 
         $style->set_used("margin_left", $left);
         $style->set_used("margin_right", $right);
+
+        $height = $this->resolve_height($cb["h"]);
+        if ($height !== "auto") {
+            $style->set_used("height", $height);
+        }
 
         $frame->position();
         [$x, $y] = $frame->get_position();

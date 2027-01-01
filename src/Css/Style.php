@@ -58,6 +58,7 @@ use Dompdf\Helpers;
  * @property array                $background_position         Pair of `[x, y]`, each value being a length in pt or a percentage value
  * @property string               $background_repeat
  * @property array|string         $background_size             `cover`, `contain`, or `[width, height]`, each being a length, percentage, or `auto`
+ * @property string               $box_sizing
  * @property string               $border_collapse
  * @property string               $border_color                Only use for setting all sides to the same color
  * @property float[]              $border_spacing              Pair of `[horizontal, vertical]` spacing
@@ -904,6 +905,7 @@ class Style
             $d["z_index"] = "auto";
 
             // CSS3
+            $d["box_sizing"] = "content-box";
             $d["opacity"] = 1.0;
             $d["background_size"] = ["auto", "auto"];
             $d["transform"] = [];
@@ -1959,7 +1961,7 @@ class Style
      *
      * @return mixed The computed value.
      */
-    protected function computed(string $prop)
+    public function computed(string $prop)
     {
         if (!\array_key_exists($prop, $this->_props_computed)) {
             if (!\array_key_exists($prop, $this->_props) && $this->is_custom_property($prop)) {
@@ -4524,6 +4526,15 @@ class Style
     protected function _compute_widows(string $val)
     {
         return $this->compute_integer($val);
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-sizing-3/#box-sizing
+     */
+    protected function _compute_box_sizing(string $val)
+    {
+        $val = strtolower($val);
+        return $val === "content-box" || $val === "border-box" ? $val : null;
     }
 
     /**

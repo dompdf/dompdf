@@ -9,6 +9,7 @@ namespace Dompdf\FrameReflower;
 use Dompdf\Helpers;
 use Dompdf\FrameDecorator\Block as BlockFrameDecorator;
 use Dompdf\FrameDecorator\Image as ImageFrameDecorator;
+use Dompdf\Image\Cache;
 
 /**
  * Image reflower class
@@ -97,17 +98,16 @@ class Image extends AbstractFrameReflower
     {
         /** @var ImageFrameDecorator */
         $frame = $this->_frame;
-        $style = $frame->get_style();
 
-        $computed_width = $style->width;
-        $computed_height = $style->height;
+        if (Cache::is_broken($frame->get_image_url()) && $frame->get_node()->getAttribute("alt") !== "") {
+            // The size of the alternative text is the size of the content box
+            $width = $frame->get_style()->width;
+            $height = $frame->get_style()->height;
+        } else {
+            $width = $this->resolve_width($cbw);
+            $height = $this->resolve_height($cbh);
+        }
 
-        $width = $cbw === null && Helpers::is_percent($computed_width)
-            ? "auto"
-            : $style->length_in_pt($computed_width, $cbw ?? 0);
-        $height = $cbh === null && Helpers::is_percent($computed_height)
-            ? "auto"
-            : $style->length_in_pt($computed_height, $cbh ?? 0);
         $min_width = $this->resolve_min_width($cbw);
         $max_width = $this->resolve_max_width($cbw);
         $min_height = $this->resolve_min_height($cbh);
