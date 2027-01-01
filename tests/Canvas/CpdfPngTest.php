@@ -46,9 +46,11 @@ class CpdfPngTest extends TestCase
             }
         } finally {
             unlink($path);
-            imagedestroy($source);
-            if ($embedded !== null && $embedded !== false) {
-                imagedestroy($embedded);
+            if (PHP_MAJOR_VERSION < 8) {
+                imagedestroy($source);
+                if ($embedded !== null && $embedded !== false) {
+                    imagedestroy($embedded);
+                }
             }
         }
     }
