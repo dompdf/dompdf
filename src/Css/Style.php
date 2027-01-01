@@ -50,6 +50,9 @@ use Dompdf\Helpers;
  *
  * Actual CSS parsing is performed in the {@link Stylesheet} class.
  *
+ * @property string               $align_content
+ * @property string               $align_items
+ * @property string               $align_self
  * @property string               $azimuth
  * @property string               $background_attachment
  * @property array|string         $background_color
@@ -85,6 +88,7 @@ use Dompdf\Helpers;
  * @property string               $clear
  * @property string               $clip
  * @property array|string         $color
+ * @property float|string         $column_gap                  Length in pt or a percentage value
  * @property ContentPart[]|string $content                     List of content components, `normal`, or `none`
  * @property array|string         $counter_increment           Array defining the counters to increment or `none`
  * @property array|string         $counter_reset               Array defining the counters to reset or `none`
@@ -96,15 +100,24 @@ use Dompdf\Helpers;
  * @property string               $display
  * @property string               $elevation
  * @property string               $empty_cells
+ * @property string               $flex                        Only use for setting `flex-grow`, `flex-shrink`, and `flex-basis`
+ * @property float|string         $flex_basis                  Length in pt, a percentage value, `auto`, or `content`
+ * @property string               $flex_direction
+ * @property string               $flex_flow                   Only use for setting `flex-direction` and `flex-wrap`
+ * @property float                $flex_grow
+ * @property float                $flex_shrink
+ * @property string               $flex_wrap
  * @property string               $float
  * @property string               $font_family
  * @property float                $font_size                   Length in pt
  * @property string               $font_style                  `normal`, `italic`, or `oblique`
  * @property string               $font_variant
  * @property int                  $font_weight                 Number in the range [1, 1000]
+ * @property string               $gap                         Only use for setting `row-gap` and `column-gap`
  * @property float|string         $height                      Length in pt, a percentage value, or `auto`
  * @property string               $image_resolution
  * @property string               $inset                       Only use for setting all box insets to the same length
+ * @property string               $justify_content
  * @property float|string         $left                        Length in pt, a percentage value, or `auto`
  * @property float                $letter_spacing              Length in pt
  * @property float                $line_height                 Length in pt
@@ -121,6 +134,7 @@ use Dompdf\Helpers;
  * @property float|string         $min_height                  Length in pt, a percentage value, or `auto`
  * @property float|string         $min_width                   Length in pt, a percentage value, or `auto`
  * @property float                $opacity                     Number in the range [0, 1]
+ * @property int                  $order
  * @property int                  $orphans
  * @property array|string         $outline_color
  * @property string               $outline_style               Valid border style, except for `hidden`
@@ -146,6 +160,7 @@ use Dompdf\Helpers;
  * @property array|string         $quotes                      List of quote pairs, or `none`
  * @property string               $richness
  * @property float|string         $right                       Length in pt, a percentage value, or `auto`
+ * @property float|string         $row_gap                     Length in pt or a percentage value
  * @property float[]|string       $size                        Pair of `[width, height]` or `auto`
  * @property string               $speak_header
  * @property string               $speak_numeral
@@ -276,7 +291,7 @@ class Style
         "block",
         // "flow-root",
         "list-item",
-        // "flex",
+        "flex",
         // "grid",
         "table"
     ];
@@ -289,7 +304,7 @@ class Style
     public const INLINE_LEVEL_TYPES = [
         "inline",
         "inline-block",
-        // "inline-flex",
+        "inline-flex",
         // "inline-grid",
         "inline-table"
     ];
@@ -317,7 +332,12 @@ class Style
     /**
      * List of all block (inner) display types.
      */
-    public const BLOCK_TYPES = ["block", "inline-block", "table-cell", "list-item"];
+    public const BLOCK_TYPES = ["block", "inline-block", "table-cell", "list-item", "flex", "inline-flex"];
+
+    /**
+     * List of all flex (inner) display types.
+     */
+    public const FLEX_TYPES = ["flex", "inline-flex"];
 
     /**
      * List of all table (inner) display types.
@@ -434,6 +454,15 @@ class Style
             "border_bottom_right_radius",
             "border_bottom_left_radius"
         ],
+        "flex" => [
+            "flex_grow",
+            "flex_shrink",
+            "flex_basis"
+        ],
+        "flex_flow" => [
+            "flex_direction",
+            "flex_wrap"
+        ],
         "font" => [
             "font_family",
             "font_size",
@@ -442,6 +471,10 @@ class Style
             "font_variant",
             "font_weight",
             "line_height"
+        ],
+        "gap" => [
+            "row_gap",
+            "column_gap"
         ],
         "inset" => [
             "top",
@@ -580,6 +613,8 @@ class Style
             "border_top_right_radius",
             "border_bottom_right_radius",
             "border_bottom_left_radius",
+            "column_gap",
+            "flex_basis",
             "inset",
             "letter_spacing",
             "line_height",
@@ -593,6 +628,7 @@ class Style
             "padding_right",
             "padding_bottom",
             "padding_left",
+            "row_gap",
             "word_spacing",
             "width",
             "height",
@@ -908,6 +944,23 @@ class Style
             $d["background_size"] = ["auto", "auto"];
             $d["transform"] = [];
             $d["transform_origin"] = ["50%", "50%", 0.0];
+
+            // Flexible box layout
+            $d["align_content"] = "normal";
+            $d["align_items"] = "normal";
+            $d["align_self"] = "auto";
+            $d["column_gap"] = 0.0;
+            $d["flex"] = "";
+            $d["flex_basis"] = "auto";
+            $d["flex_direction"] = "row";
+            $d["flex_flow"] = "";
+            $d["flex_grow"] = 0.0;
+            $d["flex_shrink"] = 1.0;
+            $d["flex_wrap"] = "nowrap";
+            $d["gap"] = "";
+            $d["justify_content"] = "normal";
+            $d["order"] = 0;
+            $d["row_gap"] = 0.0;
 
             // for @font-face
             $d["src"] = "";
@@ -2887,12 +2940,10 @@ class Style
         // appropriate fallback display type
         switch ($val) {
             case "flow-root":
-            case "flex":
             case "grid":
             case "table-caption":
                 $val = "block";
                 break;
-            case "inline-flex":
             case "inline-grid":
                 $val = "inline-block";
                 break;
@@ -2920,6 +2971,8 @@ class Style
                     return "block";
                 case "inline-table":
                     return "table";
+                case "inline-flex":
+                    return "flex";
                 default:
                     return $val;
             }
@@ -4557,6 +4610,203 @@ class Style
         }
 
         return $this->compute_integer($val);
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-flexbox-1/#flex-direction-property
+     */
+    protected function _compute_flex_direction(string $val)
+    {
+        $val = strtolower($val);
+        return in_array($val, ["row", "row-reverse", "column", "column-reverse"], true) ? $val : null;
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-flexbox-1/#flex-wrap-property
+     */
+    protected function _compute_flex_wrap(string $val)
+    {
+        $val = strtolower($val);
+        return in_array($val, ["nowrap", "wrap", "wrap-reverse"], true) ? $val : null;
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-flexbox-1/#flex-flow-property
+     */
+    protected function _set_flex_flow(string $value): array
+    {
+        $values = [];
+
+        foreach ($this->parse_property_value($value) as $val) {
+            $prop = $this->_compute_flex_direction($val) !== null ? "flex_direction" : "flex_wrap";
+
+            if (isset($values[$prop]) || ($prop === "flex_wrap" && $this->_compute_flex_wrap($val) === null)) {
+                return [];
+            }
+
+            $values[$prop] = $val;
+        }
+
+        return $values;
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-flexbox-1/#flex-grow-property
+     */
+    protected function _compute_flex_grow(string $val)
+    {
+        $number = $this->compute_number($val);
+        return $number !== null && $number >= 0 ? $number : null;
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-flexbox-1/#flex-shrink-property
+     */
+    protected function _compute_flex_shrink(string $val)
+    {
+        return $this->_compute_flex_grow($val);
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-flexbox-1/#flex-basis-property
+     */
+    protected function _compute_flex_basis(string $val)
+    {
+        $val = strtolower($val);
+        return $val === "auto" || $val === "content" ? $val : $this->compute_length_percentage_positive($val);
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-flexbox-1/#flex-property
+     */
+    protected function _set_flex(string $value): array
+    {
+        if (strtolower($value) === "none") {
+            return ["flex_grow" => "0", "flex_shrink" => "0", "flex_basis" => "auto"];
+        }
+
+        $grow = null;
+        $shrink = null;
+        $basis = null;
+        $previous = null;
+
+        foreach ($this->parse_property_value($value) as $val) {
+            $is_number = $this->_compute_flex_grow($val) !== null;
+
+            if ($is_number && $grow === null) {
+                $grow = $val;
+            } elseif ($is_number && $shrink === null && $previous === $grow) {
+                $shrink = $val;
+            } elseif ($basis === null && $this->_compute_flex_basis($val) !== null) {
+                $basis = $val;
+            } else {
+                return [];
+            }
+
+            $previous = $val;
+        }
+
+        if ($grow === null && $basis === null) {
+            return [];
+        }
+
+        return ["flex_grow" => $grow ?? "1", "flex_shrink" => $shrink ?? "1", "flex_basis" => $basis ?? "0%"];
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-flexbox-1/#order-property
+     */
+    protected function _compute_order(string $val)
+    {
+        return $this->compute_integer($val);
+    }
+
+    /**
+     * Compute a box-alignment value. The `first`, `safe`, and `unsafe` keywords
+     * are ignored.
+     *
+     * @link https://www.w3.org/TR/css-align-3/
+     *
+     * @param string   $val
+     * @param string[] $keywords
+     *
+     * @return string|null
+     */
+    protected function compute_alignment(string $val, array $keywords): ?string
+    {
+        $val = preg_replace("/^(first|safe|unsafe)\s+/", "", strtolower($val));
+        return in_array($val, $keywords, true) ? $val : null;
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-align-3/#align-justify-content
+     */
+    protected function _compute_justify_content(string $val)
+    {
+        return $this->compute_alignment($val, [
+            "normal", "flex-start", "flex-end", "start", "end", "left", "right",
+            "center", "space-between", "space-around", "space-evenly", "stretch"
+        ]);
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-align-3/#align-justify-content
+     */
+    protected function _compute_align_content(string $val)
+    {
+        return $this->compute_alignment($val, [
+            "normal", "flex-start", "flex-end", "start", "end", "center",
+            "space-between", "space-around", "space-evenly", "stretch", "baseline"
+        ]);
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-align-3/#align-items-property
+     */
+    protected function _compute_align_items(string $val)
+    {
+        return $this->compute_alignment($val, [
+            "normal", "stretch", "flex-start", "flex-end", "start", "end",
+            "self-start", "self-end", "center", "baseline"
+        ]);
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-align-3/#align-self-property
+     */
+    protected function _compute_align_self(string $val)
+    {
+        return strtolower($val) === "auto" ? "auto" : $this->_compute_align_items($val);
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-align-3/#column-row-gap
+     */
+    protected function _compute_row_gap(string $val)
+    {
+        return strtolower($val) === "normal" ? 0.0 : $this->compute_length_percentage_positive($val);
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-align-3/#column-row-gap
+     */
+    protected function _compute_column_gap(string $val)
+    {
+        return $this->_compute_row_gap($val);
+    }
+
+    /**
+     * @link https://www.w3.org/TR/css-align-3/#gap-shorthand
+     */
+    protected function _set_gap(string $value): array
+    {
+        $parts = $this->parse_property_value($value);
+
+        if ($parts === [] || \count($parts) > 2) {
+            return [];
+        }
+
+        return ["row_gap" => $parts[0], "column_gap" => $parts[1] ?? $parts[0]];
     }
 
     /**

@@ -774,20 +774,7 @@ abstract class AbstractFrameDecorator extends Frame
 
         // Truncate the box decoration at the split, except for the body
         if ($node->nodeName !== "body") {
-            // Clear bottom decoration of original frame
-            $style->margin_bottom = 0.0;
-            $style->padding_bottom = 0.0;
-            $style->border_bottom_width = 0.0;
-            $style->border_bottom_left_radius = 0.0;
-            $style->border_bottom_right_radius = 0.0;
-
-            // Clear top decoration of split frame
-            $split_style->margin_top = 0.0;
-            $split_style->padding_top = 0.0;
-            $split_style->border_top_width = 0.0;
-            $split_style->border_top_left_radius = 0.0;
-            $split_style->border_top_right_radius = 0.0;
-            $split_style->page_break_before = "auto";
+            $this->truncate_decoration($style, $split_style);
         }
 
         $split_style->text_indent = 0.0;
@@ -834,6 +821,24 @@ abstract class AbstractFrameDecorator extends Frame
         if ($split->_counters !== []) {
             $split->mark_dirty();
         }
+    }
+
+    protected function truncate_decoration(Style $style, Style $split_style): void
+    {
+        // Clear bottom decoration of original frame
+        $style->margin_bottom = 0.0;
+        $style->padding_bottom = 0.0;
+        $style->border_bottom_width = 0.0;
+        $style->border_bottom_left_radius = 0.0;
+        $style->border_bottom_right_radius = 0.0;
+
+        // Clear top decoration of split frame
+        $split_style->margin_top = 0.0;
+        $split_style->padding_top = 0.0;
+        $split_style->border_top_width = 0.0;
+        $split_style->border_top_left_radius = 0.0;
+        $split_style->border_top_right_radius = 0.0;
+        $split_style->page_break_before = "auto";
     }
 
     /**

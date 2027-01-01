@@ -156,7 +156,7 @@ class Block extends AbstractFrameReflower
                     }
                 }
             }
-        } elseif ($style->float !== "none" || $style->display === "inline-block") {
+        } elseif ($style->float !== "none" || in_array($style->display, ["inline-block", "inline-flex"], true)) {
             // Shrink-to-fit width for float and inline block
             // https://www.w3.org/TR/CSS21/visudet.html#float-width
             // https://www.w3.org/TR/CSS21/visudet.html#inlineblock-width
@@ -858,24 +858,7 @@ class Block extends AbstractFrameReflower
         $line_box->y = $cb_y;
         $line_box->get_float_offsets();
 
-        // Set the containing blocks and reflow each child
-        foreach ($this->_frame->get_children() as $child) {
-            $child->set_containing_block($cb_x, $cb_y, $width, $height);
-            $this->process_clear($child);
-            $child->reflow($this->_frame);
-
-            // Check for a page break before the child
-            $page->check_page_break($child);
-
-            // Don't add the child to the line if a page break has occurred
-            // before it (possibly via a descendant), in which case it has been
-            // reset, including its position
-            if ($page->is_full() && $child->get_position("x") === null) {
-                break;
-            }
-
-            $this->process_float($child, $cb_x, $width);
-        }
+        $this->reflow_children($cb_x, $cb_y, $width, $height);
 
         // Stop reflow if a page break has occurred before the frame, in which
         // case it has been reset, including its position
@@ -915,6 +898,37 @@ class Block extends AbstractFrameReflower
             if ($this->_frame->is_block_level()) {
                 $block->add_line();
             }
+        }
+    }
+
+    /**
+     * Set the containing blocks and reflow each child.
+     *
+     * @param float $x
+     * @param float $y
+     * @param float $width
+     * @param float $height
+     */
+    protected function reflow_children(float $x, float $y, float $width, float $height): void
+    {
+        $page = $this->_frame->get_root();
+
+        foreach ($this->_frame->get_children() as $child) {
+            $child->set_containing_block($x, $y, $width, $height);
+            $this->process_clear($child);
+            $child->reflow($this->_frame);
+
+            // Check for a page break before the child
+            $page->check_page_break($child);
+
+            // Don't add the child to the line if a page break has occurred
+            // before it (possibly via a descendant), in which case it has been
+            // reset, including its position
+            if ($page->is_full() && $child->get_position("x") === null) {
+                break;
+            }
+
+            $this->process_float($child, $x, $width);
         }
     }
 
