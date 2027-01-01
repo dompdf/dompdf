@@ -31,7 +31,9 @@ class ResetDirtyTest extends TestCase
     private function property($object, string $class, string $name)
     {
         $property = new ReflectionProperty($class, $name);
-        $property->setAccessible(true);
+        if (version_compare(PHP_VERSION, "8.1.0", "<")) {
+            $property->setAccessible(true);
+        }
         return $property->getValue($object);
     }
 
