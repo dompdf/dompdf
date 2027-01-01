@@ -40,6 +40,15 @@ CSS
                     ]]
                 ]
             ],
+            "consecutive semicolons" => [
+                "div { color:red;;background-color:blue; }",
+                [
+                    "div" => [[
+                        "color" => "red",
+                        "background_color" => "blue"
+                    ]]
+                ]
+            ],
             "malformed data URI" => [
                 <<<CSS
 div {
