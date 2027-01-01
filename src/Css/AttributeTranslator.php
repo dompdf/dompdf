@@ -475,17 +475,30 @@ class AttributeTranslator
     }
 
     /**
+     * The height of the line is the sum of its top and bottom border width.
+     *
      * @param \DOMElement $node
      * @param string $value
      *
-     * @return string
+     * @return null|string
      */
     protected static function _set_hr_size(\DOMElement $node, $value)
     {
-        $style = rtrim($node->getAttribute(self::$_style_attr), ";");
-        $style .= "; border-width: " . max(0, $value - 2) . "; ";
+        $value = trim($value);
 
-        return ltrim($style, "; ");
+        if (!preg_match('/^[0-9]+$/D', $value)) {
+            return null;
+        }
+
+        $size = (int) $value;
+
+        if ($size <= 0) {
+            return null;
+        }
+
+        return $size === 1
+            ? "border-width: 1px 0 0 0;"
+            : sprintf("border-width: %0.2Fpx;", $size / 2);
     }
 
     /**
