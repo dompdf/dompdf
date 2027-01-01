@@ -484,6 +484,12 @@ class AttributeTranslator
      */
     protected static function _set_hr_size(\DOMElement $node, $value)
     {
+        $value = trim($value);
+
+        if (!preg_match('/^[0-9]+$/D', $value)) {
+            return null;
+        }
+
         $size = (int) $value;
 
         if ($size <= 0) {

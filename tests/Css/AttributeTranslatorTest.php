@@ -1,7 +1,9 @@
 <?php
 namespace Dompdf\Tests\Css;
 
+use Dompdf\Css\AttributeTranslator;
 use Dompdf\Dompdf;
+use Dompdf\Frame;
 use Dompdf\FrameDecorator\AbstractFrameDecorator;
 use Dompdf\Tests\TestCase;
 
@@ -77,6 +79,7 @@ HTML
 <hr size="1" noshade>
 <hr size="2">
 <hr size="5">
+<hr size=" 005 ">
 HTML
 ,
                 [
@@ -85,6 +88,7 @@ HTML
                         ["border-top-width" => 0.75, "border-bottom-width" => 0.0],
                         ["border-top-width" => 0.75, "border-bottom-width" => 0.0],
                         ["border-top-width" => 0.75, "border-bottom-width" => 0.75],
+                        ["border-top-width" => 1.875, "border-bottom-width" => 1.875],
                         ["border-top-width" => 1.875, "border-bottom-width" => 1.875]
                     ]
                 ]
@@ -93,16 +97,34 @@ HTML
                 <<<HTML
 <hr size="0">
 <hr size="">
+<hr size="5abc">
+<hr size="5.5">
 HTML
 ,
                 [
                     "hr" => [
+                        ["border-top-width" => 0.75, "border-bottom-width" => 0.75],
+                        ["border-top-width" => 0.75, "border-bottom-width" => 0.75],
                         ["border-top-width" => 0.75, "border-bottom-width" => 0.75],
                         ["border-top-width" => 0.75, "border-bottom-width" => 0.75]
                     ]
                 ]
             ]
         ];
+    }
+
+    public function testInvalidHrSizeDoesNotTranslateToBorderWidth(): void
+    {
+        $document = new \DOMDocument();
+        $node = $document->createElement("hr");
+
+        foreach (["2abc", "2.5", "5abc", "5.5", "+2", "-2", "2e1"] as $size) {
+            $node->setAttribute("size", $size);
+            $node->removeAttribute(AttributeTranslator::$_style_attr);
+            AttributeTranslator::translate_attributes(new Frame($node));
+
+            $this->assertSame("", $node->getAttribute(AttributeTranslator::$_style_attr), $size);
+        }
     }
 
     /**
