@@ -63,6 +63,42 @@ AAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO
         );
     }
 
+    public static function cmykToRgbProvider(): array
+    {
+        // CMYK components are given in the range [0, 1] (as produced by
+        // Dompdf\Css\Color::parse) and the expected RGB components are also in
+        // the range [0, 1] (as consumed by Dompdf\Adapter\GD::_allocate_color).
+        return [
+            // Extremes
+            "white" => [[0.0, 0.0, 0.0, 0.0], [1.0, 1.0, 1.0]],
+            "black (K)" => [[0.0, 0.0, 0.0, 1.0], [0.0, 0.0, 0.0]],
+            "pure cyan" => [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 1.0]],
+            "pure magenta" => [[0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 1.0]],
+            "pure yellow" => [[0.0, 0.0, 1.0, 0.0], [1.0, 1.0, 0.0]],
+            // Mid-tones (these were collapsed to saturated values before the fix)
+            "50% cyan + 50% magenta" => [[0.5, 0.5, 0.0, 0.0], [0.5, 0.5, 1.0]],
+            "25% black" => [[0.0, 0.0, 0.0, 0.25], [0.75, 0.75, 0.75]],
+            "mixed" => [[0.2, 0.6, 0.8, 0.1], [0.72, 0.36, 0.18]],
+        ];
+    }
+
+    /**
+     * @dataProvider cmykToRgbProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('cmykToRgbProvider')]
+    public function testCmykToRgb(array $cmyk, array $expected): void
+    {
+        $rgb = Helpers::cmyk_to_rgb($cmyk);
+
+        $this->assertEqualsWithDelta($expected[0], $rgb[0], 1e-9);
+        $this->assertEqualsWithDelta($expected[1], $rgb[1], 1e-9);
+        $this->assertEqualsWithDelta($expected[2], $rgb[2], 1e-9);
+        // Named keys must match the positional values.
+        $this->assertSame($rgb[0], $rgb["r"]);
+        $this->assertSame($rgb[1], $rgb["g"]);
+        $this->assertSame($rgb[2], $rgb["b"]);
+    }
+
     public static function dec2RomanProvider(): array
     {
         return [
@@ -84,6 +120,35 @@ AAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO
     {
         $roman = Helpers::dec2roman($number);
         $this->assertSame($expected, $roman);
+    }
+
+    public static function dec2GreekProvider(): array
+    {
+        return [
+            [-5, false, "-5"],
+            [0, false, "0"],
+            [1, false, "α"],
+            [17, false, "ρ"],
+            [18, false, "σ"],
+            [24, false, "ω"],
+            [25, false, "αα"],
+            [48, false, "αω"],
+            [49, false, "βα"],
+            [1, true, "Α"],
+            [17, true, "Ρ"],
+            [18, true, "Σ"],
+            [24, true, "Ω"],
+            [25, true, "ΑΑ"],
+        ];
+    }
+
+    /**
+     * @dataProvider dec2GreekProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('dec2GreekProvider')]
+    public function testDec2Greek($number, bool $uppercase, string $expected): void
+    {
+        $this->assertSame($expected, Helpers::dec2greek($number, $uppercase));
     }
 
     public static function lengthEqualProvider(): array

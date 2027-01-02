@@ -3816,7 +3816,19 @@ EOT;
             //Because of potential trouble with php safe mode, expect that the folder already exists.
             //If not existing, this will hit performance because of missing cached results.
             if (is_dir($fontcache) && is_writable($fontcache)) {
-                file_put_contents("$fontcache/$cache_name", json_encode($data, JSON_PRETTY_PRINT));
+                $tempfile_font_metrics = @tempnam($this->tmp, "cpdf_font_");
+                if ($tempfile_font_metrics === false) {
+                    $this->addMessage("openFont: failed to create temporary file for font metrics.");
+                } else {
+                    $encoded = json_encode($data, JSON_PRETTY_PRINT);
+                    if ($encoded === false || @file_put_contents($tempfile_font_metrics, $encoded) !== strlen($encoded)) {
+                        $this->addMessage("openFont: failed to write temporary font metrics file.");
+                        unlink($tempfile_font_metrics);
+                    } elseif (@rename($tempfile_font_metrics, "$fontcache/$cache_name") === false) {
+                        $this->addMessage("openFont: failed to move temporary font metrics file to cache.");
+                        unlink($tempfile_font_metrics);
+                    }
+                }
             }
             $data = null;
         }
@@ -4241,7 +4253,7 @@ EOT;
      */
     function filledEllipse($x0, $y0, $r1, $r2 = 0, $angle = 0, $nSeg = 8, $astart = 0, $afinish = 360)
     {
-        $this->ellipse($x0, $y0, $r1, $r2, $angle, $nSeg, $astart, $afinish, true, true);
+        $this->ellipse($x0, $y0, $r1, $r2, $angle, $nSeg, $astart, $afinish, true, true, false);
     }
 
     /**
@@ -4405,11 +4417,11 @@ EOT;
         }
 
         if (!$incomplete) {
-            if ($fill) {
+            if ($fill && $stroke) {
+                $this->addContent($close ? ' b' : ' B');
+            } elseif ($fill) {
                 $this->addContent(' f');
-            }
-
-            if ($stroke) {
+            } elseif ($stroke) {
                 if ($close) {
                     $this->addContent(' s'); // small 's' signifies closing the path as well
                 } else {
@@ -6356,10 +6368,17 @@ EOT;
         }
         $doc->loadFile($file);
         $dimensions = $doc->getDimensions();
+        $width = (float) $dimensions["width"];
+        $height = (float) $dimensions["height"];
+
+        // Nothing can be drawn without a usable intrinsic size
+        if ($width <= 0 || $height <= 0) {
+            return;
+        }
 
         $this->save();
 
-        $this->transform([$w / $dimensions["width"], 0, 0, $h / $dimensions["height"], $x, $y]);
+        $this->transform([$w / $width, 0, 0, $h / $height, $x, $y]);
 
         $surface = new \Svg\Surface\SurfaceCpdf($doc, $this);
         $doc->render($surface);

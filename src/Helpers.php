@@ -280,6 +280,41 @@ class Helpers
     }
 
     /**
+     * Converts decimal numbers to the 24 letters of the Greek alphabet,
+     * continuing with two letters after omega.
+     *
+     * @param int|string $num
+     * @param bool       $uppercase
+     *
+     * @throws Exception
+     * @return string
+     */
+    public static function dec2greek($num, bool $uppercase = false): string
+    {
+        if (!is_numeric($num)) {
+            throw new Exception("dec2greek() requires a numeric argument.");
+        }
+
+        $num = intval($num);
+
+        if ($num <= 0) {
+            return (string) $num;
+        }
+
+        $alpha = $uppercase ? 0x391 : 0x3B1;
+        $ret = '';
+        while ($num > 0) {
+            $remainder = ($num - 1) % 24;
+            // The code point between rho and sigma is not a letter of its own:
+            // it is the final sigma in lower case and unassigned in upper case
+            $skip = $remainder >= 17 ? 1 : 0;
+            $ret = self::unichr($alpha + $remainder + $skip) . $ret;
+            $num = intval(($num - 1) / 24);
+        }
+        return $ret;
+    }
+
+    /**
      * Restrict a length to the given range.
      *
      * If min > max, the result is min.
@@ -766,24 +801,12 @@ class Helpers
             [$c, $m, $y, $k] = $c;
         }
 
-        $c *= 255;
-        $m *= 255;
-        $y *= 255;
-        $k *= 255;
-
-        $r = (1 - round(2.55 * ($c + $k)));
-        $g = (1 - round(2.55 * ($m + $k)));
-        $b = (1 - round(2.55 * ($y + $k)));
-
-        if ($r < 0) {
-            $r = 0;
-        }
-        if ($g < 0) {
-            $g = 0;
-        }
-        if ($b < 0) {
-            $b = 0;
-        }
+        // The CMYK components are expected in the range [0, 1]. Convert to RGB
+        // using the standard formula, which keeps each resulting component in
+        // the range [0, 1] as expected by the callers.
+        $r = (1 - $c) * (1 - $k);
+        $g = (1 - $m) * (1 - $k);
+        $b = (1 - $y) * (1 - $k);
 
         return [
             $r, $g, $b,
