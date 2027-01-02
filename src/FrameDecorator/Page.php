@@ -187,6 +187,13 @@ class Page extends AbstractFrameDecorator
         if (($frame->is_block_level() || $style->display === "table-row")
             && in_array($style->page_break_before, $page_breaks, true)
         ) {
+            // There is nothing to break away from at the start of a page
+            if ($this->is_at_page_start($frame)) {
+                $style->page_break_before = "auto";
+
+                return false;
+            }
+
             // Prevent cascading splits
             $frame->split(null, true, true);
             $style->page_break_before = "auto";
@@ -238,6 +245,37 @@ class Page extends AbstractFrameDecorator
         }
 
         return false;
+    }
+
+    /**
+     * Check that no content precedes $frame on the current page. Fixed-position
+     * elements are ignored, as they are repeated on every page.
+     *
+     * @param Frame $frame
+     * @return bool
+     */
+    protected function is_at_page_start(Frame $frame): bool
+    {
+        while ($frame && $frame->get_node()->nodeName !== "body") {
+            $prev = $frame->get_prev_sibling();
+
+            while ($prev) {
+                $is_empty_text = $prev->is_text_node() && $prev->get_node()->nodeValue === "";
+
+                if (!$is_empty_text
+                    && $prev->get_node()->nodeName !== "bullet"
+                    && $prev->get_style()->position !== "fixed"
+                ) {
+                    return false;
+                }
+
+                $prev = $prev->get_prev_sibling();
+            }
+
+            $frame = $frame->get_parent();
+        }
+
+        return true;
     }
 
     /**
