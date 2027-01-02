@@ -421,7 +421,8 @@ class Helpers
         $out = '';
         $cnt = strlen($str);
 
-        for ($i = 0; $i < $cnt; $i++) {
+        // every code consists of (at least) two bytes
+        for ($i = 0; $i + 1 < $cnt; $i++) {
             $o = ord($str[$i]);
             switch ($o) {
                 case 0: # ESCAPE
@@ -443,7 +444,7 @@ class Helpers
                             $i += 2;
                             break;
                         default: # ABSOLUTE MODE
-                            $num = ord($str[$i]);
+                            $num = min(ord($str[$i]), $cnt - $i - 1);
                             for ($j = 0; $j < $num; $j++) {
                                 $out .= $str[++$i];
                             }
@@ -471,12 +472,13 @@ class Helpers
     public static function rle4_decode($str, $width)
     {
         $w = floor($width / 2) + ($width % 2);
-        $lineWidth = $w + (3 - (($width - 1) / 2) % 4);
+        $lineWidth = $w + (3 - intdiv($width - 1, 2) % 4);
         $pixels = [];
         $cnt = strlen($str);
         $c = 0;
 
-        for ($i = 0; $i < $cnt; $i++) {
+        // every code consists of (at least) two bytes
+        for ($i = 0; $i + 1 < $cnt; $i++) {
             $o = ord($str[$i]);
             switch ($o) {
                 case 0: # ESCAPE
@@ -496,7 +498,7 @@ class Helpers
                             $i += 2;
                             break;
                         default: # ABSOLUTE MODE
-                            $num = ord($str[$i]);
+                            $num = min(ord($str[$i]), 2 * ($cnt - $i - 1));
                             for ($j = 0; $j < $num; $j++) {
                                 if ($j % 2 == 0) {
                                     $c = ord($str[++$i]);
@@ -958,23 +960,56 @@ class Helpers
         }
 
         $bytes_read = 0;
+        $error = 'imagecreatefrombmp: ' . $filename . ' has not enough data!';
 
         // read file header
-        $meta = unpack('vtype/Vfilesize/Vreserved/Voffset', fread($fh, 14));
+        $header = (string) fread($fh, 14);
 
         // check for bitmap
-        if ($meta['type'] != 19778) {
+        if (strlen($header) < 14 || substr($header, 0, 2) !== 'BM') {
             trigger_error('imagecreatefrombmp: ' . $filename . ' is not a bitmap!', E_USER_WARNING);
             return false;
         }
 
+        $meta = unpack('vtype/Vfilesize/Vreserved/Voffset', $header);
+
         // read image header
-        $meta += unpack('Vheadersize/Vwidth/Vheight/vplanes/vbits/Vcompression/Vimagesize/Vxres/Vyres/Vcolors/Vimportant', fread($fh, 40));
+        $header = (string) fread($fh, 40);
+        if (strlen($header) < 40) {
+            trigger_error($error, E_USER_WARNING);
+            return false;
+        }
+        $meta += unpack('Vheadersize/Vwidth/Vheight/vplanes/vbits/Vcompression/Vimagesize/Vxres/Vyres/Vcolors/Vimportant', $header);
         $bytes_read += 40;
+
+        // negative (top-down) heights are read as large unsigned values and are not supported
+        if ($meta['width'] < 1 || $meta['width'] >= 0x7fffffff || $meta['height'] < 1 || $meta['height'] >= 0x7fffffff) {
+            trigger_error('imagecreatefrombmp: ' . $filename . ' has invalid dimensions!', E_USER_WARNING);
+            return false;
+        }
+
+        if (!in_array($meta['bits'], [1, 4, 8, 16, 24, 32], true)) {
+            trigger_error('imagecreatefrombmp: ' . $filename . ' has ' . $meta['bits'] . ' bits and this is not supported!', E_USER_WARNING);
+            return false;
+        }
+
+        // RLE8 requires 8 bits per pixel, RLE4 requires 4 bits per pixel
+        if (!in_array($meta['compression'], [0, 1, 2, 3], true)
+            || ($meta['compression'] === 1 && $meta['bits'] !== 8)
+            || ($meta['compression'] === 2 && $meta['bits'] !== 4)
+        ) {
+            trigger_error('imagecreatefrombmp: ' . $filename . ' has an unsupported compression!', E_USER_WARNING);
+            return false;
+        }
 
         // read additional bitfield header
         if ($meta['compression'] == 3) {
-            $meta += unpack('VrMask/VgMask/VbMask', fread($fh, 12));
+            $header = (string) fread($fh, 12);
+            if (strlen($header) < 12) {
+                trigger_error($error, E_USER_WARNING);
+                return false;
+            }
+            $meta += unpack('VrMask/VgMask/VbMask', $header);
             $bytes_read += 12;
         }
 
@@ -1004,7 +1039,16 @@ class Helpers
         // read color palette
         $palette = [];
         if ($meta['bits'] < 16) {
-            $palette = unpack('l' . $meta['colors'], fread($fh, $meta['colors'] * 4));
+            if ($meta['colors'] < 1 || $meta['colors'] > 256) {
+                trigger_error('imagecreatefrombmp: ' . $filename . ' has an invalid color palette!', E_USER_WARNING);
+                return false;
+            }
+            $data = (string) fread($fh, $meta['colors'] * 4);
+            if (strlen($data) < $meta['colors'] * 4) {
+                trigger_error($error, E_USER_WARNING);
+                return false;
+            }
+            $palette = unpack('l' . $meta['colors'], $data);
             // in rare cases the color value is signed
             if ($palette[1] < 0) {
                 foreach ($palette as $i => $color) {
@@ -1015,12 +1059,17 @@ class Helpers
 
         // ignore extra bitmap headers
         if ($meta['headersize'] > $bytes_read) {
-            fread($fh, $meta['headersize'] - $bytes_read);
+            fseek($fh, $meta['headersize'] - $bytes_read, SEEK_CUR);
         }
 
         // create gd image
         $im = imagecreatetruecolor($meta['width'], $meta['height']);
-        $data = fread($fh, $meta['imagesize']);
+        if ($im === false) {
+            return false;
+        }
+
+        // the image size specified in the header is not reliable, so read all remaining data
+        $data = (string) stream_get_contents($fh);
 
         // uncompress data
         switch ($meta['compression']) {
@@ -1032,29 +1081,33 @@ class Helpers
                 break;
         }
 
+        // pixels missing from RLE data use the first palette color (unpack() arrays start at index 1)
+        if ($meta['compression'] === 1 || $meta['compression'] === 2) {
+            imagefill($im, 0, 0, $palette[1]);
+        }
+
         $p = 0;
         $vide = chr(0);
         $y = $meta['height'] - 1;
-        $error = 'imagecreatefrombmp: ' . $filename . ' has not enough data!';
+        $length = strlen($data);
+        $pixel_bytes = (int) max(1, min(3, $meta['bytes']));
 
         // loop through the image data beginning with the lower left corner
         while ($y >= 0) {
             $x = 0;
             while ($x < $meta['width']) {
+                if (floor($p) + $pixel_bytes > $length) {
+                    trigger_error($error, E_USER_WARNING);
+                    return $im;
+                }
                 switch ($meta['bits']) {
                     case 32:
                     case 24:
-                        if (!($part = substr($data, $p, 3 /*$meta['bytes']*/))) {
-                            trigger_error($error, E_USER_WARNING);
-                            return $im;
-                        }
+                        $part = substr($data, $p, 3 /*$meta['bytes']*/);
                         $color = unpack('V', $part . $vide);
                         break;
                     case 16:
-                        if (!($part = substr($data, $p, 2 /*$meta['bytes']*/))) {
-                            trigger_error($error, E_USER_WARNING);
-                            return $im;
-                        }
+                        $part = substr($data, $p, 2 /*$meta['bytes']*/);
                         $color = unpack('v', $part);
 
                         if (empty($meta['rMask']) || $meta['rMask'] != 0xf800) {
@@ -1065,12 +1118,12 @@ class Helpers
                         break;
                     case 8:
                         $color = unpack('n', $vide . substr($data, $p, 1));
-                        $color[1] = $palette[$color[1] + 1];
+                        $color[1] = $palette[$color[1] + 1] ?? 0;
                         break;
                     case 4:
                         $color = unpack('n', $vide . substr($data, floor($p), 1));
                         $color[1] = ($p * 2) % 2 == 0 ? $color[1] >> 4 : $color[1] & 0x0F;
-                        $color[1] = $palette[$color[1] + 1];
+                        $color[1] = $palette[$color[1] + 1] ?? 0;
                         break;
                     case 1:
                         $color = unpack('n', $vide . substr($data, floor($p), 1));
@@ -1100,11 +1153,8 @@ class Helpers
                                 $color[1] = ($color[1] & 0x1);
                                 break;
                         }
-                        $color[1] = $palette[$color[1] + 1];
+                        $color[1] = $palette[$color[1] + 1] ?? 0;
                         break;
-                    default:
-                        trigger_error('imagecreatefrombmp: ' . $filename . ' has ' . $meta['bits'] . ' bits and this is not supported!', E_USER_WARNING);
-                        return false;
                 }
                 imagesetpixel($im, $x, $y, $color[1]);
                 $x++;

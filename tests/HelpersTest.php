@@ -30,6 +30,169 @@ class HelpersTest extends TestCase
         $this->assertEquals($expected, $imginfo);
     }
 
+    private static function createBmp(array $fields, string $data): string
+    {
+        $fields += [
+            "headersize" => 40,
+            "width" => 2,
+            "height" => 2,
+            "bits" => 24,
+            "compression" => 0,
+            "imagesize" => 0,
+            "colors" => 0
+        ];
+        $header = pack(
+            "V3v2V6",
+            $fields["headersize"],
+            $fields["width"],
+            $fields["height"],
+            1,
+            $fields["bits"],
+            $fields["compression"],
+            $fields["imagesize"],
+            0,
+            0,
+            $fields["colors"],
+            0
+        );
+
+        $offset = 54 + 4 * $fields["colors"];
+
+        return "BM" . pack("V3", 54 + strlen($data), 0, $offset) . $header . $data;
+    }
+
+    public static function invalidBmpProvider(): array
+    {
+        $pixels = str_repeat("\x01\x02\x03\x04\x05\x06\x00\x00", 2);
+        $palette = pack("V2", 0x000000, 0xffffff);
+
+        return [
+            "empty file" => ["", "is not a bitmap"],
+            "truncated file header" => ["BM", "is not a bitmap"],
+            "missing image header" => [substr(self::createBmp([], ""), 0, 14), "has not enough data"],
+            "truncated image header" => [substr(self::createBmp([], ""), 0, 50), "has not enough data"],
+            "truncated bitfields" => [self::createBmp(["bits" => 16, "compression" => 3], "\x00\x00"), "has not enough data"],
+            "zero width" => [self::createBmp(["width" => 0], $pixels), "invalid dimensions"],
+            "zero height" => [self::createBmp(["height" => 0], $pixels), "invalid dimensions"],
+            "negative width" => [self::createBmp(["width" => -2], $pixels), "invalid dimensions"],
+            "excessive width" => [self::createBmp(["width" => 0x7fffffff], $pixels), "invalid dimensions"],
+            "unsupported bit depth" => [self::createBmp(["bits" => 7], $pixels), "has 7 bits and this is not supported"],
+            "unsupported compression" => [self::createBmp(["compression" => 9], $pixels), "unsupported compression"],
+            "compression not matching bit depth" => [self::createBmp(["compression" => 1], $pixels), "unsupported compression"],
+            "truncated palette" => [self::createBmp(["bits" => 8], $palette), "has not enough data"],
+            "excessive palette size" => [self::createBmp(["bits" => 8, "colors" => 0x7fffffff], $palette), "invalid color palette"],
+        ];
+    }
+
+    /**
+     * @dataProvider invalidBmpProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('invalidBmpProvider')]
+    public function testInvalidBmpIsRejected(string $content, string $expectedWarning): void
+    {
+        [$image, $warnings] = $this->loadBmp($content);
+
+        $this->assertFalse($image);
+        $this->assertCount(1, $warnings, implode("\n", $warnings));
+        $this->assertStringContainsString($expectedWarning, $warnings[0]);
+    }
+
+    public static function incompleteBmpProvider(): array
+    {
+        $palette = pack("V2", 0x000000, 0xffffff);
+        $indexed = ["colors" => 2];
+        $rle8 = ["bits" => 8, "compression" => 1] + $indexed;
+        $rle4 = ["bits" => 4, "compression" => 2] + $indexed;
+
+        // The first pixel (lower left corner) is always present
+        return [
+            "32 bits" => [["bits" => 32], "\xff\xff\xff\x00\x01", 0xffffff],
+            "24 bits" => [[], "\xff\xff\xff\x01", 0xffffff],
+            "24 bits, excessive image size" => [["imagesize" => 0x7fffffff], "\xff\xff\xff\x01", 0xffffff],
+            "24 bits, understated image size" => [["imagesize" => 1], "\xff\xff\xff\x01", 0xffffff],
+            "24 bits, excessive header size" => [["headersize" => 0x7fffffff, "imagesize" => 16], "\xff\xff\xff\x01", 0x000000],
+            "16 bits" => [["bits" => 16], "\xff\x7f\x01", 0xf8f8f8],
+            "8 bits" => [["bits" => 8] + $indexed, $palette . "\x01", 0xffffff],
+            "8 bits, color not in palette" => [["bits" => 8] + $indexed, $palette . "\xff", 0x000000],
+            "4 bits" => [["bits" => 4] + $indexed, $palette . "\x10", 0xffffff],
+            "4 bits, color not in palette" => [["bits" => 4] + $indexed, $palette . "\xf0", 0x000000],
+            "1 bit" => [["bits" => 1] + $indexed, $palette . "\x80", 0xffffff],
+            "RLE8, truncated run" => [$rle8, $palette . "\x01\x01\x01", 0xffffff],
+            "RLE8, truncated escape" => [$rle8, $palette . "\x01\x01\x00", 0xffffff],
+            "RLE8, truncated absolute mode" => [$rle8, $palette . "\x00\x05\x01", 0xffffff],
+            "RLE4, truncated run" => [$rle4, $palette . "\x02\x10\x01", 0xffffff],
+            "RLE4, truncated escape" => [$rle4, $palette . "\x02\x10\x00", 0xffffff],
+            "RLE4, truncated absolute mode" => [$rle4, $palette . "\x00\x05\x10", 0xffffff],
+        ];
+    }
+
+    /**
+     * @dataProvider incompleteBmpProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('incompleteBmpProvider')]
+    public function testIncompleteBmpIsPartiallyDecoded(array $fields, string $data, int $expectedColor): void
+    {
+        [$image, $warnings] = $this->loadBmp(self::createBmp($fields, $data));
+
+        $this->assertNotFalse($image);
+        $this->assertSame(2, imagesx($image));
+        $this->assertSame(2, imagesy($image));
+        $this->assertSame($expectedColor, imagecolorat($image, 0, 1));
+        $this->assertCount(1, $warnings, implode("\n", $warnings));
+        $this->assertStringContainsString("has not enough data", $warnings[0]);
+    }
+
+    public static function incompleteRleBmpProvider(): array
+    {
+        // Only the bottom row is present
+        return [
+            "RLE8" => [["bits" => 8, "compression" => 1], "\x02\x01"],
+            "RLE4" => [["bits" => 4, "compression" => 2], "\x02\x11"],
+        ];
+    }
+
+    /**
+     * @dataProvider incompleteRleBmpProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('incompleteRleBmpProvider')]
+    public function testMissingRleBmpPixelsUseFirstPaletteColor(array $fields, string $data): void
+    {
+        $palette = pack("V2", 0x112233, 0xffffff);
+        [$image] = $this->loadBmp(self::createBmp($fields + ["colors" => 2], $palette . $data));
+
+        $this->assertNotFalse($image);
+        $this->assertSame(0xffffff, imagecolorat($image, 0, 1));
+        $this->assertSame(0xffffff, imagecolorat($image, 1, 1));
+        $this->assertSame(0x112233, imagecolorat($image, 0, 0));
+        $this->assertSame(0x112233, imagecolorat($image, 1, 0));
+    }
+
+    private function loadBmp(string $content): array
+    {
+        $file = tempnam(sys_get_temp_dir(), "dompdf_test_");
+        file_put_contents($file, $content);
+        $warnings = [];
+        // PHPUnit lowers the error reporting level while running tests
+        $level = error_reporting(E_ALL);
+        set_error_handler(function ($errno, $errstr) use (&$warnings) {
+            // Ignore errors silenced with the @ operator
+            if (error_reporting() & $errno) {
+                $warnings[] = $errstr;
+            }
+            return true;
+        });
+
+        try {
+            $image = Helpers::imagecreatefrombmp($file);
+        } finally {
+            restore_error_handler();
+            error_reporting($level);
+            unlink($file);
+        }
+
+        return [$image, $warnings];
+    }
+
     public static function uriEncodingProvider(): array
     {
         return [
